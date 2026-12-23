@@ -1,6 +1,3 @@
--- [ LeakD ] Тһіѕ Fіlе Ԝаѕ Dеоbfuѕсаtеԁ Ву LеаkD
--- [ Source ] https://leakd.fr
-
 local CoreGui = game:GetService("CoreGui")
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
