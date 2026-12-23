@@ -1,1 +1,1 @@
-loadstring(game:HttpGet("https://github.com/hellahell1/vercel/raw/refs/heads/main/MM2-Christmas2026-XenoHub-v15-Pulse-Coin-Collector-Lag-Fix.txt"))()
+loadstring(game:HttpGet("https://github.com/hellahell1/vercel/raw/refs/heads/main/MM2-Christmas2026-XenoHub-v17-Farm-Server-KillAura-Fix.txt"))()
