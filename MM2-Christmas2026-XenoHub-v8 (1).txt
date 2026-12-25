@@ -1,1 +1,1 @@
-loadstring(game:HttpGet("https://github.com/hellahell1/vercel/raw/refs/heads/main/MM2-Christmas2026-XenoHub-v22-Fruitlly-Sheriff-Gun-Fix.txt"))()
+loadstring(game:HttpGet("https://github.com/hellahell1/vercel/raw/refs/heads/main/MM2-Christmas2026-XenoHub-v24-FakeBombJump-No-Player-Check.txt"))()
