@@ -363,6 +363,19 @@ __XenoMMV.func7 = function()
     return false
 end
 
+-- LAGFIX: round check scanned every player's tools many times per tick
+__XenoMMV.func7Raw = __XenoMMV.func7
+__XenoMMV.func7Cache = {at = -1, value = false}
+__XenoMMV.func7 = function()
+    local cache = __XenoMMV.func7Cache
+    local now = os.clock()
+    if now - cache.at >= 0.25 then
+        cache.value = __XenoMMV.func7Raw()
+        cache.at = now
+    end
+    return cache.value
+end
+
 __XenoMMV.func8 = function(arg1)
     if not arg1 then
         return "Unknown"
@@ -1434,7 +1447,7 @@ __XenoMMV.applyAntiLagFpsCap = function()
     if ok and type(value) == "number" then
         originalFpsCap = value
         fpsCapSaved = true
-        pcall(setfpscap, 0)
+        pcall(setfpscap, 60) -- LAGFIX: uncapped FPS overheats and throttles devices
     end
 end
 
@@ -1677,8 +1690,14 @@ __XenoMMV.refreshCoinAreas = function()
     if tbl1.RemoveCoins then
         if not coinContainerConnection then
             coinContainerConnection = __XenoMMV.__FruitllyTrackConn(Workspace.DescendantAdded:Connect(function(instance)
-                if tbl1.RemoveCoins and __XenoMMV.isCoinContainerUpdate(instance) then
-                    __XenoMMV.queueCoinContainerRefresh()
+                -- LAGFIX: check only the new instance, never rescan the whole map
+                if tbl1.RemoveCoins and __XenoMMV.isCoinContainerName(instance) then
+                    task.defer(function()
+                        if tbl1.RemoveCoins and instance:IsDescendantOf(Workspace) then
+                            removedCoinContainers[instance] = instance.Parent
+                            instance.Parent = nil
+                        end
+                    end)
                 end
             end))
         end
@@ -5067,5 +5086,38 @@ task.spawn(function()
         pcall(function()
             Workspace.FallenPartsDestroyHeight = -500
         end)
+    end
+end)
+
+-- LAGFIX: release data from old rounds every 20s
+task.spawn(function()
+    local function compact(list)
+        for index = #list, 1, -1 do
+            if typeof(list[index]) == "RBXScriptConnection" and not list[index].Connected then
+                table.remove(list, index)
+            end
+        end
+    end
+
+    while flag do
+        task.wait(20)
+
+        for _, snapshot in pairs(performanceSnapshots) do
+            for instance in pairs(snapshot) do
+                if not instance:IsDescendantOf(game) then
+                    snapshot[instance] = nil
+                end
+            end
+        end
+
+        for container, originalParent in pairs(removedCoinContainers) do
+            if not originalParent:IsDescendantOf(game) then
+                pcall(function() container:Destroy() end)
+                removedCoinContainers[container] = nil
+            end
+        end
+
+        compact(tbl)
+        compact(BombJumpState.connections)
     end
 end)
