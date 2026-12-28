@@ -88,7 +88,7 @@ local tbl1 = {
     FlingMurderer = false,
     FlingSheriff = false,
     FlingSelected = false,
-    SpeedGlitch = false,
+    
     AntiAFK = false,
     AutoGrabGun = false,
     AutoGrabGunDistance = 5000,
@@ -109,10 +109,7 @@ local tbl1 = {
     SilentAimFOV = 2000,
     KnifeSilentAim = false,
     KnifeAimFOV = 360,
-    KnifeAimDistance = 250,
-    KnifeAimWallCheck = true,
-    KnifeAimPrediction = true,
-    KnifeAimLead = 100,
+    KnifeAimDistance = 3000,
     KnifeAimSticky = true,
     GunAimWallCheck = true,
     ClickSounds = true,
@@ -125,10 +122,9 @@ local tbl1 = {
     AntiLag = false,
     ShootAutoEquip = true,
     ShootWaitClear = true,
-    ShootReport = true,
-    KnifeAimHead = false,
-    KnifeAimJump = true,
-    KnifeAimSheriff = false,
+    
+    
+    
     GunAimLead = 100,
     KnifeRadius = 10,
     WalkSpeed = 16,
@@ -139,16 +135,16 @@ local HttpService = game:GetService("HttpService")
 local CONFIG_FOLDER = "XenoHub"
 local CONFIG_FILE = CONFIG_FOLDER .. "/MMV_Config.json"
 local configKeys = {
-    "FlingMurderer", "FlingSheriff", "FlingSelected", "SpeedGlitch", "AntiAFK",
+    "FlingMurderer", "FlingSheriff", "FlingSelected", "AntiAFK",
     "AutoGrabGun", "AutoGrabGunDistance", "AutoShoot", "KnifeAura", "Camlock", "ESP", "ESPNames",
     "ESPDistance", "GunESP", "AutoSave", "AntiFling", "InfiniteJump", "Noclip",
     "AutoWalkSpeed", "AutoJumpPower", "SilentAim", "KnifeSilentAim",
-    "KnifeAimDistance", "KnifeAimWallCheck", "KnifeAimPrediction",
-    "KnifeAimLead", "KnifeAimSticky", "GunAimWallCheck", "GunAimLead", "ClickSounds",
+    
+    "KnifeAimSticky", "GunAimWallCheck", "GunAimLead", "ClickSounds",
     "GunAimHead", "GunAimPrediction", "GunAimJump", "GunAimProtect", "ShootAutoEquip",
-    "ShootWaitClear", "ShootReport", "KnifeAimHead", "KnifeAimJump", "KnifeAimSheriff",
+    "ShootWaitClear", 
     "KnifeRadius", "WalkSpeed", "JumpPower",
-    "RemoveCoins", "DisableParticles", "AntiLag",
+    "RemoveCoins", "AntiLag",
     "Notifications", "Animations", "GuiTransparency", "FloatingEnabled", "FloatingLocked"
 }
 
@@ -202,9 +198,9 @@ tbl1.GuiTransparency = 25
 tbl1.Hotkeys = {
     ToggleGui = Enum.KeyCode.BackSlash,
     Camlock = Enum.KeyCode.V,
-    Shoot = Enum.KeyCode.Q,
+    ShootMurderer = Enum.KeyCode.Q,
     KillAll = Enum.KeyCode.N,
-    SpeedGlitch = Enum.KeyCode.Y,
+    AutoWalkSpeed = Enum.KeyCode.Y,
     SilentAim = Enum.KeyCode.H
 }
 
@@ -215,15 +211,20 @@ tbl1.Positions = {}
 pcall(__XenoMMV.loadConfig)
 tbl1.SilentAimFOV = 2000
 tbl1.KnifeAimFOV = 2000
+tbl1.KnifeAimDistance = 3000
+for old, new in pairs({Shoot = "ShootMurderer", SpeedGlitch = "AutoWalkSpeed"}) do
+    if tbl1.EnabledFloating[old] then
+        tbl1.EnabledFloating[new], tbl1.EnabledFloating[old] = true, nil
+    end
+end
 tbl1.Camlock = false
 local __XenoBombJumpTrigger
 
 local tbl2 = {
     Camlock = "Camlock",
-    Shoot = "Shoot",
     AutoShoot = "Auto Shoot",
     KillAll = "Kill All",
-    SpeedGlitch = "Speed Glitch",
+    AutoWalkSpeed = "Auto WalkSpeed",
     Noclip = "Noclip",
     GrabGun = "Grab Gun",
     SilentAim = "Silent Aim",
@@ -233,12 +234,9 @@ local tbl2 = {
 }
 
 local tbl3 = {
-    "Camlock",
-    "Shoot",
-    "AutoShoot",
+    "Camlock", "AutoShoot",
     "KillAll",
-    "GrabGun",
-    "SpeedGlitch",
+    "GrabGun", "AutoWalkSpeed",
     "Noclip",
     "SilentAim",
     "ShootMurderer",
@@ -246,14 +244,14 @@ local tbl3 = {
     "BombJump"
 }
 
-local tbl4 = {"ToggleGui", "Camlock", "Shoot", "KillAll", "SpeedGlitch", "SilentAim"}
+local tbl4 = {"ToggleGui", "Camlock", "ShootMurderer", "KillAll", "AutoWalkSpeed", "SilentAim"}
 
 local tbl5 = {
     ToggleGui = "Toggle GUI",
     Camlock = "Camlock",
-    Shoot = "Shoot",
+    ShootMurderer = "Shoot Murderer",
     KillAll = "Kill All",
-    SpeedGlitch = "Speed Glitch",
+    AutoWalkSpeed = "Auto WalkSpeed",
     SilentAim = "Silent Aim"
 }
 
@@ -425,19 +423,19 @@ __XenoMMV.func11 = function()
 end
 
 local tbl7 = {
-    dark = Color3.fromRGB(16, 17, 22),
-    panel = Color3.fromRGB(27, 29, 37),
-    slot = Color3.fromRGB(42, 45, 56),
-    border = Color3.fromRGB(68, 72, 90),
-    text = Color3.fromRGB(242, 243, 247),
-    dim = Color3.fromRGB(160, 164, 180),
-    faint = Color3.fromRGB(108, 112, 128),
-    pink = Color3.fromRGB(124, 108, 255),
-    cyan = Color3.fromRGB(110, 190, 255),
-    yellow = Color3.fromRGB(255, 206, 92),
-    green = Color3.fromRGB(72, 199, 142),
-    red = Color3.fromRGB(238, 88, 104),
-    orange = Color3.fromRGB(255, 160, 80),
+    dark = Color3.fromRGB(13, 14, 20),
+    panel = Color3.fromRGB(23, 25, 35),
+    slot = Color3.fromRGB(39, 42, 58),
+    border = Color3.fromRGB(56, 60, 82),
+    text = Color3.fromRGB(240, 242, 250),
+    dim = Color3.fromRGB(150, 156, 182),
+    faint = Color3.fromRGB(102, 108, 134),
+    pink = Color3.fromRGB(124, 110, 255),
+    cyan = Color3.fromRGB(104, 200, 255),
+    yellow = Color3.fromRGB(255, 204, 90),
+    green = Color3.fromRGB(70, 210, 150),
+    red = Color3.fromRGB(240, 86, 112),
+    orange = Color3.fromRGB(255, 158, 82)
 }
 
 local v4 = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -654,38 +652,106 @@ uiListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 uiListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
 local num1 = 0
 
+local liveToasts = {}
+
+local function dropToast(key)
+    local entry = liveToasts[key]
+    if not entry then return end
+    liveToasts[key] = nil
+    local scale = entry.card:FindFirstChildOfClass("UIScale")
+    if scale then
+        TweenService:Create(scale, TweenInfo.new(tbl1.Animations and 0.18 or 0, Enum.EasingStyle.Back, Enum.EasingDirection.In), {Scale = 0}):Play()
+    end
+    task.delay(0.2, function() entry.card:Destroy() end)
+end
+
 __XenoMMV.func17 = function(title, message, kind)
     if not tbl1.Notifications then
         return
     end
-    num1 += 1
-    local toasts = {}
-    for _, child in ipairs(frame:GetChildren()) do
-        if child:IsA("TextLabel") then table.insert(toasts, child) end
-    end
-    table.sort(toasts, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
-    for i = 1, #toasts - 2 do toasts[i]:Destroy() end
+    local key = tostring(title) .. "\0" .. tostring(message)
+    local entry = liveToasts[key]
+    local duration = tbl1.Animations and 0.25 or 0
 
-    local toast = Instance.new("TextLabel")
-    toast.Size = UDim2.new(0, math.min(260, toastWidth), 0, 42)
-    toast.LayoutOrder = num1
-    toast.BackgroundColor3 = tbl7.panel
-    toast.BorderSizePixel = 0
-    toast.Font = Enum.Font.GothamMedium
-    toast.TextSize = 12
-    toast.TextColor3 = tbl7.text
-    toast.TextWrapped = true
-    toast.Text = title .. "  ·  " .. (message or "")
-    toast.Parent = frame
-    __XenoMMV.func13(toast, 10)
-    local stroke = Instance.new("UIStroke", toast)
-    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    stroke.Thickness = 1.5
-    stroke.Color = kind == "error" and tbl7.red or kind == "warn" and tbl7.yellow or tbl7.pink
-    task.delay(2.2, function() toast:Destroy() end)
+    if not entry then
+        local oldestKey, oldest, total = nil, math.huge, 0
+        for otherKey, other in pairs(liveToasts) do
+            total += 1
+            if other.order < oldest then
+                oldestKey, oldest = otherKey, other.order
+            end
+        end
+        if total >= 3 then dropToast(oldestKey) end
+
+        num1 += 1
+        local color = kind == "error" and tbl7.red or kind == "warn" and tbl7.yellow or tbl7.pink
+        local card = Instance.new("Frame")
+        card.Size = UDim2.new(0, math.min(270, toastWidth), 0, 44)
+        card.LayoutOrder = num1
+        card.BackgroundColor3 = tbl7.panel
+        card.BorderSizePixel = 0
+        Instance.new("UICorner", card).CornerRadius = UDim.new(0, 12)
+        local stroke = Instance.new("UIStroke", card)
+        stroke.Color = color
+        stroke.Transparency = 0.45
+        local bar = Instance.new("Frame", card)
+        bar.Size = UDim2.new(0, 4, 1, -18)
+        bar.Position = UDim2.new(0, 9, 0, 9)
+        bar.BackgroundColor3 = color
+        bar.BorderSizePixel = 0
+        Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 2)
+
+        local function line(text, y, size, textColor, font)
+            local item = Instance.new("TextLabel", card)
+            item.BackgroundTransparency = 1
+            item.Size = UDim2.new(1, -62, 0, 16)
+            item.Position = UDim2.new(0, 21, 0, y)
+            item.Text = text
+            item.TextSize = size
+            item.TextColor3 = textColor
+            item.Font = font
+            item.TextXAlignment = Enum.TextXAlignment.Left
+            item.TextTruncate = Enum.TextTruncate.AtEnd
+        end
+        line(tostring(title), 6, 12, tbl7.text, Enum.Font.GothamBlack)
+        line(tostring(message or ""), 22, 11, tbl7.dim, Enum.Font.GothamMedium)
+
+        local badge = Instance.new("TextLabel", card)
+        badge.Size = UDim2.new(0, 30, 0, 22)
+        badge.Position = UDim2.new(1, -38, 0.5, -11)
+        badge.BackgroundColor3 = color
+        badge.BorderSizePixel = 0
+        badge.TextColor3 = tbl7.dark
+        badge.Font = Enum.Font.GothamBlack
+        badge.TextSize = 12
+        badge.Visible = false
+        Instance.new("UICorner", badge).CornerRadius = UDim.new(0, 11)
+
+        local scale = Instance.new("UIScale", card)
+        scale.Scale = 0.6
+        card.Parent = frame
+        TweenService:Create(scale, TweenInfo.new(duration, Enum.EasingStyle.Back), {Scale = 1}):Play()
+        entry = {card = card, badge = badge, scale = scale, count = 0, token = 0, order = num1}
+        liveToasts[key] = entry
+    end
+
+    entry.count += 1
+    entry.token += 1
+    if entry.count > 1 then
+        entry.badge.Text = entry.count .. "x"
+        entry.badge.Visible = true
+        entry.scale.Scale = 1.06
+        TweenService:Create(entry.scale, TweenInfo.new(duration, Enum.EasingStyle.Back), {Scale = 1}):Play()
+    end
+    local current, token = entry, entry.token
+    task.delay(2.6, function()
+        if liveToasts[key] == current and current.token == token then
+            dropToast(key)
+        end
+    end)
 end
 
-local v6, v7 = 540, 330
+local v6, v7 = 560, 340
 local tbl9 = {Name = "Main", Size = UDim2.new(0, v6, 0, v7)}
 tbl9.AnchorPoint = Vector2.new(0.5, 0.5)
 tbl9.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -693,7 +759,7 @@ tbl9.BackgroundColor3 = tbl7.dark
 tbl9.Active = true
 local v8 = __XenoMMV.func12(tbl9)
 v8.Parent = xenoHubMMVUtility
-__XenoMMV.func13(v8, 12)
+
 local uiScale = Instance.new("UIScale", v8)
 uiScale.Scale = 0
 __XenoMMV.getMainGuiFitScale = function()
@@ -727,8 +793,7 @@ __XenoMMV.bindMainGuiViewport()
 __XenoMMV.__FruitllyTrackConn(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(__XenoMMV.bindMainGuiViewport))
 local v9 = __XenoMMV.func12({Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Active = true})
 v9.Parent = v8
-local windowStroke = Instance.new("UIStroke", v8)
-windowStroke.Color = tbl7.border
+
 local headerCapture = Instance.new("TextButton", v9)
 headerCapture.Size = UDim2.new(1, 0, 1, 0)
 headerCapture.BackgroundTransparency = 1
@@ -782,76 +847,64 @@ local function button(parent, text, size, position, color)
 end
 
 local Lib = {help = {
-    ["Main"] = "Fling, protection and movement features.",
-    ["Combat"] = "Gun and knife actions, Auto Shoot, Knife Aura and Camlock.",
-    ["Aim"] = "All settings for Silent Aim, Shoot Murderer and Knife Silent Aim.",
+    ["Main"] = "Fling and protection features.",
+    ["Sheriff"] = "Gun pickup, shooting and sheriff aim controls.",
+    ["Murder"] = "Knife, Knife Aura and murderer aim controls.",
+    ["Aim"] = "Gun aim, knife aim, accuracy and Camlock.",
     ["Visuals"] = "ESP for players and the dropped gun.",
-    ["Local"] = "Your own movement: jump, noclip, speed and jump power.",
-    ["Settings"] = "Saving, sounds, animations, transparency and floating buttons.",
+    ["Local"] = "Your movement and performance settings.",
+    ["Settings"] = "Saving, interface and floating buttons.",
     ["Fling Murderer"] = "Keeps flinging the murderer while this is on.",
     ["Fling Sheriff"] = "Keeps flinging the sheriff while this is on.",
     ["Fling Selected Player"] = "Keeps flinging the player picked in the Target box.",
-    ["Target"] = "Type a name and pick a player. Selected-player features use this choice.",
-    ["Kill All"] = "As Murderer, attacks every other living player with your knife.",
+    ["Target"] = "Type a name and pick a player for Fling Selected Player.",
     ["Anti-Fling"] = "Turns off collision on moving parts near you so other players can't fling you as easily.",
-    ["Speed Glitch"] = "Holds your walk speed at 32.",
     ["Anti-AFK"] = "Stops the idle kick by sending a click when Roblox marks you idle.",
     ["Grab Gun"] = "Tries to pick up the dropped gun now.",
-    ["Auto Grab Gun"] = "Tries to pick up the gun as soon as it drops.",
-    ["Auto Grab Gun Distance Value"] = "Type an exact Auto Grab Gun distance from 1 to 5,000 studs.",
-    ["Shoot"] = "Fires once at the murderer. You need the gun.",
-    ["Shoot Murderer"] = "Equips the gun if allowed, checks the line of fire, shoots the murderer and can report the result.",
-    ["Bomb Jump"] = "Uses the FakeBomb tool for a boosted jump.",
-    ["Auto Shoot"] = "As Sheriff or Hero, fires at the murderer automatically, at most twice a second.",
-    ["Knife Aura"] = "As Murderer, attacks players inside the knife radius.",
-    ["Knife Radius"] = "How close a player must be for Knife Aura.",
-    ["Knife Radius Value"] = "Type an exact Knife Aura radius from 5 to 100.",
-    ["Knife Aura Radius Value"] = "Type an exact Knife Aura radius from 5 to 100.",
-    ["Remove Coins"] = "Removes all coins (visual)",
-    ["Disable Particles"] = "Locally disables particle emitters, trails, beams and common particle effects.",
-    ["Anti Lag"] = "Applies reversible low-graphics settings to reduce client-side visual effects and rendering load.",
-    ["Camlock"] = "Turns your camera to follow a visible target. It switches off if there is none.",
-    ["Silent Aim"] = "As Sheriff or Hero, redirects your own shots to the murderer when they are inside the screen radius and the shot is clear.",
-    ["Aim For Head"] = "Tries the head first, then the body. Used by Silent Aim and Shoot Murderer.",
-    ["Predict Movement"] = "Leads a moving murderer using their speed and your ping.",
-    ["Predict Jumps"] = "Also leads the up and down motion of a jumping murderer.",
-    ["Gun Aim Wall Check"] = "Holds the shot when a wall blocks every aim point.",
-    ["Protect Innocents"] = "Holds the shot when another player is in the line of fire.",
-    ["Gun Aim Lead %"] = "Scales the lead. Lower it if shots land ahead of the target, raise it if they land behind.",
+    ["Auto Grab Gun"] = "Picks up the gun when it drops. The box is the maximum distance in studs (1 to 5000).",
+    ["Kill All"] = "As Murderer, attacks every other living player with your knife.",
+    ["Knife Aura"] = "As Murderer, attacks players inside the radius. The box is the radius (5 to 100).",
+    ["Silent Aim"] = "As Sheriff or Hero, redirects your shots to the murderer when the shot is clear.",
+    ["Auto Shoot"] = "Fires at the murderer for you when a clear shot exists.",
+    ["Shoot Murderer"] = "Equips the gun if allowed, then fires at the murderer.",
     ["Auto Equip Gun"] = "Lets Shoot Murderer pull out the gun for you.",
-    ["Wait For Clear Shot"] = "Retries for up to 0.1 seconds if the first check is blocked.",
-    ["Report Shot Result"] = "Shows whether the murderer is still alive after the shot.",
-    ["Knife Silent Aim"] = "As Murderer, redirects your knife throws to the best target.",
-    ["Knife Aim Max Distance"] = "Players farther than this are ignored.",
-    ["Knife Aim Wall Check"] = "Skips players with no clear body part.",
-    ["Predict Knife Movement"] = "Leads the target by knife travel time and ping.",
-    ["Predict Knife Jumps"] = "Includes jump and fall motion in the knife lead.",
-    ["Knife Aim For Head"] = "Aims throws at the head instead of the torso.",
-    ["Target Sheriff First"] = "Picks the sheriff or hero over others when they are a valid target.",
-    ["Knife Aim Lead %"] = "Scales the knife lead.",
-    ["Sticky Knife Target"] = "Favors the previous target so aim doesn't flicker between players.",
+    ["Wait For Clear Shot"] = "Briefly retries when the first check is blocked.",
+    ["Aim For Head"] = "Tries the head first, then the body.",
+    ["Protect Innocents"] = "Holds the gun shot when another player is in the way.",
+    ["Knife Silent Aim"] = "As Murderer, redirects knife throws to a target. Range is 3000 studs.",
+    ["Sticky Knife Target"] = "Favors the previous target so aim doesn't flicker.",
+    ["Predict Movement"] = "Leads moving targets using their speed, your ping and your frame rate.",
+    ["Predict Jumps"] = "Includes jump and fall motion in the lead.",
+    ["Wall Check"] = "Skips shots that a wall would block.",
+    ["Aim Lead %"] = "Scales the lead for gun and knife. Lower it if shots land ahead, raise it if they land behind.",
+    ["Camlock"] = "Turns your camera to follow a visible target. It switches off if there is none.",
     ["ESP Enabled"] = "Highlights other players with a color for their role.",
     ["Show Names"] = "Shows names on ESP.",
     ["Show Distance"] = "Shows distance on ESP.",
     ["Show Dropped Gun"] = "Marks the dropped gun.",
     ["Infinite Jump"] = "Lets you jump again while in the air.",
     ["Noclip"] = "Lets your character pass through objects.",
-    ["WalkSpeed"] = "The walk speed used by Auto WalkSpeed.",
-    ["Auto WalkSpeed"] = "Keeps your walk speed at the value in the WalkSpeed box.",
-    ["JumpPower"] = "The jump power used by Auto JumpPower.",
-    ["Auto JumpPower"] = "Keeps your jump power at the value in the JumpPower box.",
-    ["Auto Save Config"] = "Saves your settings whenever you change them.",
-    ["Save Config Now"] = "Saves all settings right away.",
-    ["Notifications"] = "Shows the small status messages.",
-    ["Animations"] = "Turns menu animations on or off.",
-    ["Click Sounds"] = "Plays a click when you tap a button or toggle.",
+    ["Auto WalkSpeed"] = "Keeps your walk speed at the value in the box.",
+    ["Auto JumpPower"] = "Keeps your jump power at the value in the box.",
+    ["Anti Lag"] = "Lowers graphics detail and turns particles off to raise your FPS.",
+    ["Remove Coins"] = "Hides the coin containers without any notifications.",
+    ["Auto Save Config"] = "Saves settings when they change. Save stores them right away.",
+    ["Notifications"] = "Shows status messages. Repeats stack as 2x, 3x.",
+    ["Animations"] = "Turns interface animations on or off.",
+    ["Click Sounds"] = "Plays a click when you tap a control.",
     ["GUI Transparency"] = "Makes the menu more see-through.",
     ["Floating Buttons Enabled"] = "Shows your chosen shortcut buttons on screen.",
     ["Lock Floating Buttons"] = "Stops floating buttons from being dragged.",
-    ["Manage Floating Buttons"] = "Choose which shortcuts show and set their size.",
-    ["Reset Button Positions"] = "Puts floating buttons back in a tidy grid.",
-    ["Menu button"] = "Tap to open or close the menu. Drag to move it.",
+    ["Manage Floating Buttons"] = "Choose which shortcuts show, set their size or reset their positions.",
+    ["Bomb Jump"] = "Uses the FakeBomb tool for a boosted jump.",
+    ["Menu button"] = "Tap to open the menu. Drag to move it.",
 }}
+Lib.FRAME_LEAD = 1.5
+Lib.frameTime = 1 / 60
+
+function Lib.frameLag()
+    return math.clamp(Lib.frameTime - 1 / 60, 0, 0.12) * Lib.FRAME_LEAD
+end
 
 Lib.sound = Instance.new("Sound")
 Lib.sound.SoundId = "rbxasset://sounds/clickfast.wav"
@@ -1004,10 +1057,33 @@ function Lib.helpZone(row, title, size)
     Lib.interactive(zone, title)
 end
 
-label(v9, "Xeno Hub", UDim2.new(0, 120, 1, 0), UDim2.new(0, 16, 0, 0), 16, tbl7.text, Enum.Font.GothamBlack)
-local roleChip = label(v9, "", UDim2.new(0, 96, 0, 24), UDim2.new(0, 120, 0.5, -12), 11, tbl7.dim, Enum.Font.GothamBold)
+local ACCENT = ColorSequence.new(Color3.fromRGB(150, 112, 255), Color3.fromRGB(76, 164, 255))
+Lib.accent = ACCENT
+
+function Lib.gradient(object, sequence, rotation)
+    local gradient = Instance.new("UIGradient", object)
+    gradient.Color = sequence or ACCENT
+    gradient.Rotation = rotation or 0
+    return gradient
+end
+
+function Lib.stroke(object, color, transparency, thickness)
+    local stroke = Instance.new("UIStroke", object)
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stroke.Color = color or tbl7.border
+    stroke.Transparency = transparency or 0
+    stroke.Thickness = thickness or 1
+    return stroke
+end
+
+__XenoMMV.func13(v8, 18)
+Lib.gradient(Lib.stroke(v8, Color3.new(1, 1, 1), 0.45, 1.5), ACCENT, 35)
+
+local brand = label(v9, "XENO HUB", UDim2.new(0, 100, 1, 0), UDim2.new(0, 18, 0, 0), 15, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+Lib.gradient(brand)
+local roleChip = label(v9, "", UDim2.new(0, 92, 0, 24), UDim2.new(0, 126, 0.5, -12), 11, tbl7.text, Enum.Font.GothamBold)
 roleChip.BackgroundTransparency = 0
-roleChip.BackgroundColor3 = tbl7.panel
+roleChip.BackgroundColor3 = tbl7.slot
 roleChip.TextXAlignment = Enum.TextXAlignment.Center
 __XenoMMV.func13(roleChip, 12)
 task.spawn(function()
@@ -1016,25 +1092,54 @@ task.spawn(function()
         task.wait(1)
     end
 end)
-button(v9, "✕", UDim2.new(0, 36, 0, 32), UDim2.new(1, -44, 0.5, -16), tbl7.panel).Activated:Connect(function()
+
+local menuToken = 0
+function Lib.setMenu(open)
+    menuToken += 1
+    local token = menuToken
+    local fit = __XenoMMV.getMainGuiFitScale()
+    if open then
+        xenoHubMMVUtility.Enabled = true
+        uiScale.Scale = fit * 0.9
+        Lib.animate(uiScale, 0.22, Enum.EasingStyle.Back, {Scale = fit})
+    else
+        Lib.animate(uiScale, 0.12, Enum.EasingStyle.Quad, {Scale = fit * 0.9})
+        task.delay(tbl1.Animations and 0.12 or 0, function()
+            if token == menuToken then
+                xenoHubMMVUtility.Enabled = false
+                uiScale.Scale = fit
+            end
+        end)
+    end
+end
+
+local close = button(v9, "X", UDim2.new(0, 32, 0, 32), UDim2.new(1, -42, 0.5, -16), tbl7.slot)
+__XenoMMV.func13(close, 16)
+close.Activated:Connect(function()
     Lib.click()
-    xenoHubMMVUtility.Enabled = false
+    Lib.setMenu(false)
 end)
 
+local pill = __XenoMMV.func12({Size = UDim2.new(0, 108, 0, 36), Position = UDim2.new(0, 10, 0, 50), BackgroundColor3 = Color3.new(1, 1, 1)})
+pill.Parent = v8
+__XenoMMV.func13(pill, 11)
+Lib.gradient(pill)
+
 local v11 = Instance.new("ScrollingFrame", v8)
-v11.Size = UDim2.new(0, 108, 1, -52)
-v11.Position = UDim2.new(0, 8, 0, 44)
+v11.Size = UDim2.new(0, 108, 1, -60)
+v11.Position = UDim2.new(0, 10, 0, 50)
 v11.BackgroundTransparency = 1
 v11.BorderSizePixel = 0
 v11.ScrollBarThickness = 0
-v11.CanvasSize = UDim2.new(0, 0, 0, 236)
+v11.ScrollingEnabled = false
+v11.CanvasSize = UDim2.new()
 local railLayout = Instance.new("UIListLayout", v11)
 railLayout.Padding = UDim.new(0, 4)
 railLayout.SortOrder = Enum.SortOrder.LayoutOrder
-local v12 = __XenoMMV.func12({Size = UDim2.new(1, -132, 1, -52), Position = UDim2.new(0, 124, 0, 44), BackgroundTransparency = 1})
+local v12 = __XenoMMV.func12({Size = UDim2.new(1, -136, 1, -58), Position = UDim2.new(0, 128, 0, 50), BackgroundTransparency = 1})
 v12.Parent = v8
 
-local tbl10 = {"MAIN", "COMBAT", "AIM", "VISUALS", "LOCAL", "SETTINGS"}
+local tbl10 = {"MAIN", "SHERIFF", "MURDER", "AIM", "VISUALS", "LOCAL", "SETTINGS"}
 local tbl11 = {}
 local v30
 local tbl12 = {}
@@ -1045,46 +1150,48 @@ __XenoMMV.func18 = function(name)
     for key, page in pairs(tbl11) do
         page.Visible = key == name
         if key == name and changed then
-            page.Position = UDim2.new(0, 24, 0, 0)
-            Lib.animate(page, 0.25, Enum.EasingStyle.Quart, {Position = UDim2.new()})
+            page.Position = UDim2.new(0, 0, 0, 18)
+            Lib.animate(page, 0.28, Enum.EasingStyle.Quint, {Position = UDim2.new()})
         end
     end
-    for key, tab in pairs(tbl12) do
+    for index, key in ipairs(tbl10) do
         local active = key == name
-        tab.Indicator.Visible = active
-        __XenoMMV.func14(tab, {BackgroundColor3 = active and tbl7.slot or tbl7.panel, TextColor3 = active and tbl7.text or tbl7.dim})
+        if active then
+            Lib.animate(pill, 0.3, Enum.EasingStyle.Quint, {Position = UDim2.new(0, 10, 0, 50 + (index - 1) * 38)})
+        end
+        __XenoMMV.func14(tbl12[key], {TextColor3 = active and Color3.new(1, 1, 1) or tbl7.dim}, 0.2)
     end
 end
 
 for i, name in ipairs(tbl10) do
     local shown = name:sub(1, 1) .. name:sub(2):lower()
-    local tab = button(v11, shown, UDim2.new(1, 0, 0, 36), UDim2.new(), tbl7.panel)
+    local tab = button(v11, shown, UDim2.new(1, 0, 0, 34), UDim2.new(), tbl7.panel)
+    tab.BackgroundTransparency = 1
+    tab.AutoButtonColor = false
     tab.LayoutOrder = i
-    tab.TextSize = 12
     tab.TextColor3 = tbl7.dim
     tbl12[name] = tab
-    local mark = Instance.new("Frame", tab)
-    mark.Name = "Indicator"
-    mark.Size = UDim2.new(0, 4, 0.5, 0)
-    mark.Position = UDim2.new(0, 4, 0.25, 0)
-    mark.BackgroundColor3 = tbl7.pink
-    mark.BorderSizePixel = 0
-    mark.Visible = false
-    __XenoMMV.func13(mark, 2)
     Lib.interactive(tab, shown, function() __XenoMMV.func18(name) end)
 end
 
-__XenoMMV.func19 = function(parent, layoutOrder, text)
-    local item = label(parent, text:upper(), UDim2.new(1, -8, 0, 26), UDim2.new(), 11, tbl7.dim, Enum.Font.GothamBlack)
-    item.LayoutOrder = layoutOrder
-    local padding = Instance.new("UIPadding", item)
-    padding.PaddingLeft = UDim.new(0, 12)
-    local mark = Instance.new("Frame", item)
-    mark.Size = UDim2.new(0, 3, 0, 12)
-    mark.Position = UDim2.new(0, -10, 0.5, -6)
-    mark.BackgroundColor3 = tbl7.pink
-    mark.BorderSizePixel = 0
-    __XenoMMV.func13(mark, 2)
+local cards = {}
+
+__XenoMMV.func19 = function(page, order, text)
+    local card = Instance.new("Frame", page)
+    card.Size = UDim2.new(1, -10, 0, 0)
+    card.AutomaticSize = Enum.AutomaticSize.Y
+    card.BackgroundColor3 = tbl7.panel
+    card.BorderSizePixel = 0
+    card.LayoutOrder = order
+    __XenoMMV.func13(card, 14)
+    Lib.stroke(card, tbl7.border, 0.35)
+    local layout = Instance.new("UIListLayout", card)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    local header = label(card, text:upper(), UDim2.new(1, 0, 0, 32), UDim2.new(), 11, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+    header.LayoutOrder = 0
+    Instance.new("UIPadding", header).PaddingLeft = UDim.new(0, 14)
+    Lib.gradient(header)
+    cards[page] = card
 end
 
 __XenoMMV.func20 = function(name)
@@ -1093,73 +1200,124 @@ __XenoMMV.func20 = function(name)
     page.BackgroundTransparency = 1
     page.BorderSizePixel = 0
     page.ScrollBarThickness = 3
-    page.ScrollBarImageColor3 = tbl7.border
+    page.ScrollBarImageColor3 = tbl7.pink
     page.ScrollingDirection = Enum.ScrollingDirection.Y
     page.CanvasSize = UDim2.new()
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
     page.Visible = false
     local layout = Instance.new("UIListLayout", page)
-    layout.Padding = UDim.new(0, 6)
+    layout.Padding = UDim.new(0, 8)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
-    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    local padding = Instance.new("UIPadding", page)
+    padding.PaddingTop = UDim.new(0, 2)
+    padding.PaddingBottom = UDim.new(0, 4)
+    padding.PaddingLeft = UDim.new(0, 2)
     tbl11[name] = page
     return page
 end
 
-__XenoMMV.func21 = function(parent, order, height)
-    local row = __XenoMMV.func12({Size = UDim2.new(1, -8, 0, height or 46), BackgroundColor3 = tbl7.panel, LayoutOrder = order})
-    row.Parent = parent
-    __XenoMMV.func13(row, 12)
-    local stroke = Instance.new("UIStroke", row)
-    stroke.Color = tbl7.border
-    stroke.Transparency = 0.5
+__XenoMMV.func21 = function(page, order, height)
+    local row = __XenoMMV.func12({Size = UDim2.new(1, 0, 0, height or 46), BackgroundTransparency = 1, LayoutOrder = order})
+    row.Parent = cards[page] or page
+    local line = __XenoMMV.func12({Size = UDim2.new(1, -28, 0, 1), Position = UDim2.new(0, 14, 0, 0), BackgroundColor3 = tbl7.border})
+    line.BackgroundTransparency = 0.45
+    line.Parent = row
     return row
 end
 
-__XenoMMV.func22 = function(parent, order, text, key)
-    local row = __XenoMMV.func21(parent, order, 48)
-    label(row, text, UDim2.new(1, -88, 1, 0), UDim2.new(0, 14, 0, 0), 13).TextWrapped = true
-    local track = __XenoMMV.func12({Size = UDim2.new(0, 52, 0, 28), Position = UDim2.new(1, -64, 0.5, -14), BackgroundColor3 = tbl7.slot})
+function Lib.valueBox(row, key, minimum, maximum, position)
+    local box = Instance.new("TextBox", row)
+    box.Size = UDim2.new(0, 60, 0, 30)
+    box.Position = position
+    box.BackgroundColor3 = tbl7.slot
+    box.BorderSizePixel = 0
+    box.Text = tostring(tbl1[key])
+    box.TextColor3 = tbl7.text
+    box.Font = Enum.Font.GothamBold
+    box.TextSize = 13
+    box.ClearTextOnFocus = false
+    __XenoMMV.func13(box, 9)
+    local stroke = Lib.stroke(box, tbl7.border, 0.3)
+    box.Focused:Connect(function()
+        __XenoMMV.func14(stroke, {Color = tbl7.pink, Transparency = 0}, 0.15)
+    end)
+    box.FocusLost:Connect(function()
+        __XenoMMV.func14(stroke, {Color = tbl7.border, Transparency = 0.3}, 0.15)
+        local value = tonumber(box.Text)
+        if value then
+            if minimum then value = math.clamp(math.floor(value), minimum, maximum) end
+            func1(key, value)
+        end
+        box.Text = tostring(tbl1[key])
+    end)
+    func(key, function(value)
+        if not box:IsFocused() then box.Text = tostring(value) end
+    end)
+end
+
+__XenoMMV.func22 = function(page, order, text, key, extra)
+    local row = __XenoMMV.func21(page, order)
+    local reserved = extra and 144 or 76
+    label(row, text, UDim2.new(1, -reserved - 14, 1, 0), UDim2.new(0, 14, 0, 0), 13).TextWrapped = true
+    local track = __XenoMMV.func12({Size = UDim2.new(0, 48, 0, 26), Position = UDim2.new(1, -60, 0.5, -13), BackgroundColor3 = Color3.new(1, 1, 1)})
     track.Parent = row
-    __XenoMMV.func13(track, 14)
-    local knob = __XenoMMV.func12({Size = UDim2.new(0, 22, 0, 22), BackgroundColor3 = tbl7.text})
+    __XenoMMV.func13(track, 13)
+    local gradient = Lib.gradient(track)
+    local knob = __XenoMMV.func12({Size = UDim2.new(0, 20, 0, 20), BackgroundColor3 = Color3.new(1, 1, 1)})
     knob.Parent = track
-    __XenoMMV.func13(knob, 11)
-    local edge = row:FindFirstChildOfClass("UIStroke")
+    __XenoMMV.func13(knob, 10)
     local function render(on)
-        __XenoMMV.func14(track, {BackgroundColor3 = on and tbl7.pink or tbl7.slot}, 0.2)
-        __XenoMMV.func14(edge, {Color = on and tbl7.pink or tbl7.border}, 0.2)
-        Lib.animate(knob, 0.28, Enum.EasingStyle.Back, {Position = UDim2.new(0, on and 27 or 3, 0, 3)})
+        gradient.Enabled = on == true
+        __XenoMMV.func14(track, {BackgroundColor3 = on and Color3.new(1, 1, 1) or tbl7.slot}, 0.2)
+        Lib.animate(knob, 0.3, Enum.EasingStyle.Back, {Position = UDim2.new(0, on and 25 or 3, 0, 3)})
     end
     render(tbl1[key])
-    local hit = button(row, "", UDim2.new(1, 0, 1, 0), UDim2.new())
-    hit.BackgroundTransparency = 1
-    hit.AutoButtonColor = false
-    Lib.interactive(hit, text, function() func1(key, not tbl1[key]) end)
     func(key, render)
+
+    local function hitArea(size, position)
+        local hit = button(row, "", size, position)
+        hit.BackgroundTransparency = 1
+        hit.AutoButtonColor = false
+        Lib.interactive(hit, text, function() func1(key, not tbl1[key]) end)
+    end
+    if not extra then
+        hitArea(UDim2.new(1, 0, 1, 0), UDim2.new())
+        return row
+    end
+    hitArea(UDim2.new(1, -reserved, 1, 0), UDim2.new())
+    hitArea(UDim2.new(0, 68, 1, 0), UDim2.new(1, -68, 0, 0))
+    if extra.run then
+        local action = button(row, extra.text, UDim2.new(0, 60, 0, 30), UDim2.new(1, -134, 0.5, -15), tbl7.slot)
+        Lib.stroke(action, tbl7.pink, 0.4)
+        Lib.interactive(action, text, extra.run)
+    else
+        Lib.valueBox(row, extra.key, extra.min, extra.max, UDim2.new(1, -134, 0.5, -15))
+    end
     return row
 end
 
-__XenoMMV.func23 = function(parent, order, text, minimum, maximum, initial, key)
-    local row = __XenoMMV.func21(parent, order, 60)
+__XenoMMV.func23 = function(page, order, text, minimum, maximum, initial, key)
+    local row = __XenoMMV.func21(page, order, 60)
     Lib.helpZone(row, text, UDim2.new(1, 0, 0, 28))
-    label(row, text, UDim2.new(1, -90, 0, 18), UDim2.new(0, 14, 0, 8), 13)
-    local valueLabel = label(row, "", UDim2.new(0, 60, 0, 18), UDim2.new(1, -74, 0, 8), 13, tbl7.cyan, Enum.Font.GothamBold)
+    label(row, text, UDim2.new(1, -90, 0, 18), UDim2.new(0, 14, 0, 9), 13)
+    local valueLabel = label(row, "", UDim2.new(0, 60, 0, 18), UDim2.new(1, -74, 0, 9), 13, tbl7.cyan, Enum.Font.GothamBold)
     valueLabel.TextXAlignment = Enum.TextXAlignment.Right
     local bar = __XenoMMV.func12({Size = UDim2.new(1, -40, 0, 6), Position = UDim2.new(0, 20, 0, 41), BackgroundColor3 = tbl7.slot})
     bar.Parent = row
     __XenoMMV.func13(bar, 3)
-    local fill = __XenoMMV.func12({BackgroundColor3 = tbl7.pink})
+    local fill = __XenoMMV.func12({BackgroundColor3 = Color3.new(1, 1, 1)})
     fill.Parent = bar
     __XenoMMV.func13(fill, 3)
-    local knob = __XenoMMV.func12({Size = UDim2.new(0, 20, 0, 20), BackgroundColor3 = tbl7.text})
+    Lib.gradient(fill)
+    local knob = __XenoMMV.func12({Size = UDim2.new(0, 18, 0, 18), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1)})
     knob.Parent = bar
-    __XenoMMV.func13(knob, 10)
+    __XenoMMV.func13(knob, 12)
     local function render(value)
         value = math.clamp(math.floor(tonumber(value) or initial), minimum, maximum)
         local fraction = (value - minimum) / (maximum - minimum)
         valueLabel.Text = tostring(value)
         fill.Size = UDim2.new(fraction, 0, 1, 0)
-        knob.Position = UDim2.new(fraction, -10, 0.5, -10)
+        knob.Position = UDim2.new(fraction, 0, 0.5, 0)
     end
     render(initial)
     func(key, render)
@@ -1171,46 +1329,14 @@ __XenoMMV.func23 = function(parent, order, text, minimum, maximum, initial, key)
     hit.BackgroundTransparency = 1
     hit.AutoButtonColor = false
     __XenoMMV.pointerDrag(hit, function(input)
-        parent.ScrollingEnabled = false
+        page.ScrollingEnabled = false
+        Lib.animate(knob, 0.15, Enum.EasingStyle.Quad, {Size = UDim2.new(0, 24, 0, 24)})
         setFrom(input.Position.X)
     end, function(_, input)
         setFrom(input.Position.X)
     end, function()
-        parent.ScrollingEnabled = true
-    end)
-    return row
-end
-
-__XenoMMV.func24 = function(parent, order, text, _, key)
-    local row = __XenoMMV.func21(parent, order)
-    label(row, text, UDim2.new(1, -110, 1, 0), UDim2.new(0, 14, 0, 0), 13)
-    Lib.helpZone(row, text, UDim2.new(1, -100, 1, 0))
-    local box = Instance.new("TextBox", row)
-    box.Size = UDim2.new(0, 80, 0, 32)
-    box.Position = UDim2.new(1, -92, 0.5, -16)
-    box.BackgroundColor3 = tbl7.slot
-    box.Text = tostring(tbl1[key])
-    box.TextColor3 = tbl7.text
-    box.Font = Enum.Font.GothamBold
-    box.TextSize = 13
-    box.ClearTextOnFocus = false
-    box.PlaceholderText = "Enter value"
-    __XenoMMV.func13(box, 8)
-    box.FocusLost:Connect(function()
-        local value = tonumber(box.Text)
-        if value then
-            value = math.floor(value)
-            if key == "KnifeRadius" then
-                value = math.clamp(value, 5, 100)
-            elseif key == "AutoGrabGunDistance" then
-                value = math.clamp(value, 1, 5000)
-            end
-            func1(key, value)
-        end
-        box.Text = tostring(tbl1[key])
-    end)
-    func(key, function(value)
-        if not box:IsFocused() then box.Text = tostring(value) end
+        page.ScrollingEnabled = true
+        Lib.animate(knob, 0.15, Enum.EasingStyle.Quad, {Size = UDim2.new(0, 18, 0, 18)})
     end)
     return row
 end
@@ -1483,13 +1609,13 @@ local performanceWorkspaceConnection
 local performanceLightingConnection
 
 __XenoMMV.refreshPerformance = function()
-    local useParticles = tbl1.DisableParticles or tbl1.AntiLag
+    local useParticles = tbl1.AntiLag
     local Lighting = game:GetService("Lighting")
 
     if useParticles or tbl1.AntiLag then
         if not performanceWorkspaceConnection then
             performanceWorkspaceConnection = __XenoMMV.__FruitllyTrackConn(Workspace.DescendantAdded:Connect(function(instance)
-                if tbl1.DisableParticles or tbl1.AntiLag then
+                if tbl1.AntiLag then
                     __XenoMMV.optimizeParticles(instance)
                 end
                 if tbl1.AntiLag then
@@ -1517,10 +1643,10 @@ __XenoMMV.refreshPerformance = function()
         __XenoMMV.restoreAntiLagFpsCap()
     end
 
-    if tbl1.AntiLag or tbl1.DisableParticles then
+    if tbl1.AntiLag then
         if not performanceLightingConnection then
             performanceLightingConnection = __XenoMMV.__FruitllyTrackConn(Lighting.DescendantAdded:Connect(function(instance)
-                if tbl1.DisableParticles or tbl1.AntiLag then
+                if tbl1.AntiLag then
                     __XenoMMV.optimizeParticles(instance)
                 end
                 if tbl1.AntiLag then
@@ -1574,7 +1700,7 @@ __XenoMMV.refreshCoinAreas = function()
             message = "Searching all Workspace descendants for CoinContainer objects"
         end
 
-        __XenoMMV.func17("REMOVE COINS", message, "info")
+        
     else
         if coinContainerConnection then
             coinContainerConnection:Disconnect()
@@ -1582,18 +1708,13 @@ __XenoMMV.refreshCoinAreas = function()
         end
 
         local restoredCount = __XenoMMV.restoreCoinContainers()
-        __XenoMMV.func17(
-            "REMOVE COINS",
-            string.format("Disabled and restored %d CoinContainer object(s)", restoredCount),
-            "info"
-        )
     end
 end
 
-__XenoMMV.func25 = function(parent, order, action)
-    local row = __XenoMMV.func21(parent, order)
+__XenoMMV.func25 = function(page, order, action)
+    local row = __XenoMMV.func21(page, order)
     label(row, tbl5[action] or action, UDim2.new(1, -150, 1, 0), UDim2.new(0, 14, 0, 0), 13)
-    local bind = button(row, tbl1.Hotkeys[action].Name, UDim2.new(0, 124, 0, 32), UDim2.new(1, -136, 0.5, -16))
+    local bind = button(row, tbl1.Hotkeys[action].Name, UDim2.new(0, 124, 0, 30), UDim2.new(1, -136, 0.5, -15))
     local waiting = false
     bind.Activated:Connect(function()
         Lib.click()
@@ -1612,53 +1733,20 @@ __XenoMMV.func25 = function(parent, order, action)
     return row
 end
 
-__XenoMMV.func26 = function(parent, order, text, callback)
-    local icon, first, second = "⚡", Color3.fromRGB(134, 108, 255), Color3.fromRGB(86, 70, 204)
-    for _, style in ipairs({
-        {"Kill All", "🔪", Color3.fromRGB(240, 92, 112), Color3.fromRGB(170, 45, 82)},
-        {"Grab Gun", "✋", Color3.fromRGB(255, 190, 80), Color3.fromRGB(190, 118, 36)},
-        {"Save", "💾", Color3.fromRGB(72, 204, 148), Color3.fromRGB(34, 134, 108)},
-        {"Manage", "🧩", Color3.fromRGB(134, 108, 255), Color3.fromRGB(86, 70, 204)},
-        {"Reset", "🔄", Color3.fromRGB(122, 130, 156), Color3.fromRGB(74, 80, 104)},
-    }) do
-        if string.find(text, style[1], 1, true) then
-            icon, first, second = style[2], style[3], style[4]
-            break
-        end
-    end
-
-    local item = button(parent, "", UDim2.new(1, -8, 0, 52), UDim2.new(), Color3.new(1, 1, 1))
-    item.LayoutOrder = order
+__XenoMMV.func26 = function(page, order, text, callback, danger)
+    local row = __XenoMMV.func21(page, order, 52)
+    local item = button(row, "", UDim2.new(1, -20, 0, 38), UDim2.new(0.5, 0, 0.5, 0), Color3.new(1, 1, 1))
+    item.AnchorPoint = Vector2.new(0.5, 0.5)
     item.AutoButtonColor = false
-    __XenoMMV.func13(item, 14)
-    local gradient = Instance.new("UIGradient", item)
-    gradient.Color = ColorSequence.new(first, second)
-    gradient.Rotation = 20
-    local edge = Instance.new("UIStroke", item)
-    edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    edge.Color = Color3.new(1, 1, 1)
-    edge.Transparency = 0.75
-
-    local badge = __XenoMMV.func12({Size = UDim2.new(0, 36, 0, 36), Position = UDim2.new(0, 8, 0.5, -18), BackgroundColor3 = Color3.new(0, 0, 0)})
-    badge.Parent = item
-    badge.BackgroundTransparency = 0.72
-    __XenoMMV.func13(badge, 11)
-    local glyph = label(badge, icon, UDim2.new(1, 0, 1, 0), UDim2.new(), 18)
-    glyph.TextXAlignment = Enum.TextXAlignment.Center
-    local pop = Instance.new("UIScale", badge)
-
-    local title = label(item, text, UDim2.new(1, -104, 1, 0), UDim2.new(0, 52, 0, 0), 14, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+    __XenoMMV.func13(item, 11)
+    Lib.gradient(item, danger and ColorSequence.new(Color3.fromRGB(246, 92, 122), Color3.fromRGB(188, 54, 108)) or ACCENT)
+    local title = label(item, text, UDim2.new(1, 0, 1, 0), UDim2.new(), 13, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
     title.TextXAlignment = Enum.TextXAlignment.Center
-    title.TextWrapped = true
-    local arrow = label(item, "›", UDim2.new(0, 36, 1, -4), UDim2.new(1, -44, 0, 0), 26, Color3.new(1, 1, 1), Enum.Font.GothamBold)
-    arrow.TextXAlignment = Enum.TextXAlignment.Center
-
+    local scale = Instance.new("UIScale", item)
     item.InputBegan:Connect(function(input)
         if input.UserInputState == Enum.UserInputState.Begin and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
-            edge.Transparency = 0.15
-            pop.Scale = 0.8
-            Lib.animate(pop, 0.35, Enum.EasingStyle.Back, {Scale = 1})
-            Lib.animate(edge, 0.4, Enum.EasingStyle.Quad, {Transparency = 0.75})
+            scale.Scale = 0.95
+            Lib.animate(scale, 0.35, Enum.EasingStyle.Back, {Scale = 1})
         end
     end)
     Lib.interactive(item, text, callback)
@@ -1953,7 +2041,8 @@ __XenoMMV.__XenoKnifeWallBlocked = function(origin, destination)
 end
 
 local motion = setmetatable({}, {__mode = "k"})
-__XenoMMV.__FruitllyTrackConn(RunService.Heartbeat:Connect(function()
+__XenoMMV.__FruitllyTrackConn(RunService.Heartbeat:Connect(function(delta)
+    Lib.frameTime += (math.min(delta, 0.2) - Lib.frameTime) * 0.1
     local now = os.clock()
     for _, player in ipairs(Players:GetPlayers()) do
         local root = player ~= LocalPlayer and __XenoMMV.func3(player)
@@ -1962,15 +2051,18 @@ __XenoMMV.__FruitllyTrackConn(RunService.Heartbeat:Connect(function()
             if not record then
                 motion[root] = {position = root.Position, time = now, velocity = Vector3.zero, still = 0}
             elseif now - record.time >= 0.05 then
-                local measured = (root.Position - record.position) / (now - record.time)
+                local elapsed = now - record.time
+                local measured = (root.Position - record.position) / elapsed
                 measured = Vector3.new(measured.X, 0, measured.Z)
-                record.still = measured.Magnitude < 1 and record.still + 1 or 0
-                if measured.Magnitude > 80 or record.still >= 2 then
+                record.still = measured.Magnitude < 1 and record.still + elapsed or 0
+                if measured.Magnitude > 80 or record.still >= 0.12 then
                     record.velocity = Vector3.zero
-                elseif measured:Dot(record.velocity) < 0 then
-                    record.velocity = measured
-                else
-                    record.velocity = record.velocity:Lerp(measured, 0.6)
+                elseif measured.Magnitude >= 1 then
+                    if measured:Dot(record.velocity) < 0 then
+                        record.velocity = measured
+                    else
+                        record.velocity = record.velocity:Lerp(measured, 1 - math.exp(-elapsed / 0.055))
+                    end
                 end
                 record.position, record.time = root.Position, now
             end
@@ -2040,7 +2132,7 @@ __XenoMMV.__XenoPredictGunAimPoint = function(target, origin)
         horizontal = humanoid.MoveDirection * humanoid.WalkSpeed
         horizontal = Vector3.new(horizontal.X, 0, horizontal.Z)
     end
-    local lead = math.clamp(__XenoMMV.__XenoGetPingMs() / 2000 + 0.05, 0.05, 0.3) * tbl1.GunAimLead / 100
+    local lead = (math.clamp(__XenoMMV.__XenoGetPingMs() / 2000 + 0.05, 0.05, 0.3) + Lib.frameLag()) * tbl1.GunAimLead / 100
     local vertical = 0
     if tbl1.GunAimJump and humanoid.FloorMaterial == Enum.Material.Air then
         vertical = math.clamp(root.AssemblyLinearVelocity.Y, -75, 75) * lead - 0.5 * Workspace.Gravity * lead * lead
@@ -2262,7 +2354,8 @@ __XenoMMV.__XenoHubShootMurderer = function()
                 __XenoMMV.func17("Shoot Murderer", "No gun", "warn")
                 return
             end
-            local deadline = os.clock() + (tbl1.ShootWaitClear and 0.1 or 0)
+            RunService.Heartbeat:Wait()
+        local deadline = os.clock() + (tbl1.ShootWaitClear and math.max(0.1, Lib.frameTime * 3) or 0)
             local fired, reason
             repeat
                 fired, reason = __XenoMMV.func32(murderer, true)
@@ -2273,10 +2366,7 @@ __XenoMMV.__XenoHubShootMurderer = function()
                 __XenoMMV.func17("Shoot Murderer", tostring(reason or "Failed"), "warn")
                 return
             end
-            if tbl1.ShootReport then
-                task.wait(0.4)
-                __XenoMMV.func17("Shoot Murderer", __XenoMMV.func5(murderer) and "Fired, still alive" or "Murderer down", "info")
-            end
+            
         end)
         shootBusy = false
         if not ok then warn("Xeno Hub shoot: " .. tostring(err)) end
@@ -2637,13 +2727,13 @@ __XenoGetKnifeAimPoint = function()
     local camera = Workspace.CurrentCamera
     if not camera then return nil end
 
-    local pingSeconds = math.clamp(__XenoMMV.__XenoGetPingMs() / 1000, 0, 1)
+    local pingSeconds = math.clamp(__XenoMMV.__XenoGetPingMs() / 1000, 0, 1) + Lib.frameLag()
 
     local bestPlayer, bestPoint, bestScore = nil, nil, math.huge
     local look = camera.CFrame.LookVector
-    local maxDistance = math.clamp(tonumber(tbl1.KnifeAimDistance) or 250, 30, 1000)
+    local maxDistance = tbl1.KnifeAimDistance
     local maxFov = math.min(tbl1.KnifeAimFOV, 360)
-    local leadScale = math.clamp((tonumber(tbl1.KnifeAimLead) or 100) / 100, 0, 1.5)
+    local leadScale = math.clamp(tbl1.GunAimLead / 100, 0, 2)
 
     for _, target in ipairs(Players:GetPlayers()) do
         if target == LocalPlayer or not __XenoMMV.func5(target) then continue end
@@ -2654,9 +2744,7 @@ __XenoGetKnifeAimPoint = function()
         local targetHumanoid = targetCharacter and targetCharacter:FindFirstChildOfClass("Humanoid")
         local targetPart = targetCharacter and (targetCharacter:FindFirstChild("UpperTorso")
             or targetCharacter:FindFirstChild("Torso") or targetRoot)
-        if tbl1.KnifeAimHead and targetCharacter then
-            targetPart = targetCharacter:FindFirstChild("Head") or targetPart
-        end
+        
         if not targetRoot or not targetHumanoid or targetHumanoid.Health <= 0 or not targetPart then continue end
 
         local offset = targetRoot.Position - origin
@@ -2676,18 +2764,18 @@ __XenoGetKnifeAimPoint = function()
         end
 
         local point = targetPart.Position
-        if tbl1.KnifeAimPrediction then
-            local airborne = tbl1.KnifeAimJump and targetHumanoid.FloorMaterial == Enum.Material.Air
+        if tbl1.GunAimPrediction then
+            local airborne = tbl1.GunAimJump and targetHumanoid.FloorMaterial == Enum.Material.Air
             local travel = 0
             for _ = 1, 5 do
-                travel = math.clamp((pingSeconds + (point - origin).Magnitude / 96) * leadScale, 0, 2)
+                travel = math.clamp((pingSeconds + (point - origin).Magnitude / 96) * leadScale, 0, 4)
                 local vertical = airborne and (velocity.Y * travel - 0.5 * Workspace.Gravity * travel * travel) or 0
                 vertical = __XenoMMV.clampToFloor(vertical, targetRoot, targetHumanoid)
                 point = targetPart.Position + Vector3.new(velocity.X * travel, vertical, velocity.Z * travel)
             end
         end
 
-        if tbl1.KnifeAimWallCheck and __XenoMMV.__XenoKnifeWallBlocked(origin, point) then
+        if tbl1.GunAimWallCheck and __XenoMMV.__XenoKnifeWallBlocked(origin, point) then
             local lead, visible = point - targetPart.Position, nil
             for _, name in ipairs(AIM_PARTS) do
                 local part = targetCharacter:FindFirstChild(name)
@@ -2709,10 +2797,8 @@ __XenoGetKnifeAimPoint = function()
             point = visible
         end
 
-        local score = angle + distance * 0.04
-        if tbl1.KnifeAimSheriff and __XenoMMV.func8(target) == "Sheriff" then
-            score -= 1000
-        end
+        local score = angle + distance * 0.1
+        
         if tbl1.KnifeAimSticky and __xenoKnifeAimStickyCharacter == targetCharacter then
             score -= 8
         end
@@ -2797,132 +2883,93 @@ __XenoMMV.__FruitllyKillAll = function()
 end
 
 local v14 = __XenoMMV.func20("MAIN")
-__XenoMMV.func19(v14, 1, "Fling Actions")
-__XenoMMV.func22(v14, 2, "Fling Murderer", "FlingMurderer")
-__XenoMMV.func22(v14, 3, "Fling Sheriff", "FlingSheriff")
-__XenoMMV.func19(v14, 4, "Player Selection")
-__XenoMMV.func27(v14, 5, "Target")
-__XenoMMV.func22(v14, 6, "Fling Selected Player", "FlingSelected")
-__XenoMMV.func19(v14, 7, "Actions")
-__XenoMMV.func26(v14, 8, "Kill All (Murderer)", __XenoMMV.__FruitllyKillAll)
-__XenoMMV.func19(v14, 9, "Protection")
-__XenoMMV.func22(v14, 10, "Anti-Fling (collision)", "AntiFling")
-__XenoMMV.func19(v14, 11, "Movement")
-__XenoMMV.func22(v14, 12, "Speed Glitch", "SpeedGlitch")
-__XenoMMV.func22(v14, 13, "Anti-AFK", "AntiAFK")
-local v15 = __XenoMMV.func20("COMBAT")
-__XenoMMV.func19(v15, 1, "Gun Actions")
-__XenoMMV.func26(
-    v15,
-    2,
-    "Grab Gun",
-    function()
-        __XenoMMV.__FruitllyGrabGun(function(arg1, arg2)
-            if arg1 then
-                __XenoMMV.func17("Grab Gun", "Got gun (" .. (arg2 or "?") .. ")", "info")
-            else
-                __XenoMMV.func17("Grab Gun", arg2 or "Failed", "warn")
-            end
-        end)
-    end
-)
-__XenoMMV.func22(v15, 3, "Auto Grab Gun", "AutoGrabGun")
-__XenoMMV.func24(v15, 5, "Auto Grab Gun Distance Value", tbl1.AutoGrabGunDistance, "AutoGrabGunDistance")
-__XenoMMV.func22(v15, 9, "Auto Shoot", "AutoShoot")
-__XenoMMV.func19(v15, 10, "Knife Aura")
-__XenoMMV.func22(v15, 11, "Knife Aura", "KnifeAura")
-__XenoMMV.func23(v15, 12, "Knife Radius", 5, 100, tbl1.KnifeRadius, "KnifeRadius")
-__XenoMMV.func24(v15, 13, "Knife Aura Radius Value", tbl1.KnifeRadius, "KnifeRadius")
-__XenoMMV.func19(v15, 14, "Aim")
-__XenoMMV.func22(v15, 15, "Camlock", "Camlock")
-do
-    local aim = __XenoMMV.func20("AIM")
-    __XenoMMV.func19(aim, 1, "Silent Aim")
-    __XenoMMV.func22(aim, 2, "Silent Aim (Sheriff/Hero)", "SilentAim")
-    __XenoMMV.func19(aim, 3, "Gun Accuracy (Silent Aim + Shoot Murderer)")
-    __XenoMMV.func22(aim, 4, "Aim For Head", "GunAimHead")
-    __XenoMMV.func22(aim, 5, "Predict Movement", "GunAimPrediction")
-    __XenoMMV.func22(aim, 6, "Predict Jumps", "GunAimJump")
-    __XenoMMV.func23(aim, 7, "Gun Aim Lead %", 0, 200, tbl1.GunAimLead, "GunAimLead")
-    __XenoMMV.func22(aim, 8, "Gun Aim Wall Check", "GunAimWallCheck")
-    __XenoMMV.func22(aim, 9, "Protect Innocents", "GunAimProtect")
-    __XenoMMV.func19(aim, 10, "Shoot Murderer")
-    __XenoMMV.func22(aim, 11, "Auto Equip Gun", "ShootAutoEquip")
-    __XenoMMV.func22(aim, 12, "Wait For Clear Shot", "ShootWaitClear")
-    __XenoMMV.func22(aim, 13, "Report Shot Result", "ShootReport")
-    __XenoMMV.func19(aim, 14, "Knife Silent Aim")
-    __XenoMMV.func22(aim, 15, "Knife Silent Aim (Murderer)", "KnifeSilentAim")
-    __XenoMMV.func22(aim, 16, "Knife Aim For Head", "KnifeAimHead")
-    __XenoMMV.func22(aim, 17, "Target Sheriff First", "KnifeAimSheriff")
-    __XenoMMV.func22(aim, 18, "Predict Knife Movement", "KnifeAimPrediction")
-    __XenoMMV.func22(aim, 19, "Predict Knife Jumps", "KnifeAimJump")
-    __XenoMMV.func23(aim, 20, "Knife Aim Lead %", 0, 150, tbl1.KnifeAimLead, "KnifeAimLead")
-    
-    __XenoMMV.func23(aim, 22, "Knife Aim Max Distance", 30, 400, tbl1.KnifeAimDistance, "KnifeAimDistance")
-    __XenoMMV.func22(aim, 23, "Knife Aim Wall Check", "KnifeAimWallCheck")
-    __XenoMMV.func22(aim, 24, "Sticky Knife Target", "KnifeAimSticky")
-end
+__XenoMMV.func19(v14, 1, "Fling")
+__XenoMMV.func22(v14, 1, "Fling Murderer", "FlingMurderer")
+__XenoMMV.func22(v14, 2, "Fling Sheriff", "FlingSheriff")
+__XenoMMV.func19(v14, 2, "Selected Player")
+__XenoMMV.func27(v14, 1, "Target")
+__XenoMMV.func22(v14, 2, "Fling Selected Player", "FlingSelected")
+__XenoMMV.func19(v14, 3, "Protection")
+__XenoMMV.func22(v14, 1, "Anti-Fling", "AntiFling")
+__XenoMMV.func22(v14, 2, "Anti-AFK", "AntiAFK")
+
+local sheriff = __XenoMMV.func20("SHERIFF")
+__XenoMMV.func19(sheriff, 1, "Gun")
+__XenoMMV.func26(sheriff, 1, "Grab Gun", function()
+    __XenoMMV.__FruitllyGrabGun(function(got, how)
+        __XenoMMV.func17("Grab Gun", got and ("Got gun (" .. (how or "?") .. ")") or how or "Failed", got and "info" or "warn")
+    end)
+end)
+__XenoMMV.func22(sheriff, 2, "Auto Grab Gun", "AutoGrabGun", {key = "AutoGrabGunDistance", min = 1, max = 5000})
+__XenoMMV.func19(sheriff, 2, "Shooting")
+__XenoMMV.func26(sheriff, 1, "Shoot Murderer", __XenoMMV.__XenoHubShootMurderer)
+__XenoMMV.func22(sheriff, 2, "Silent Aim", "SilentAim")
+__XenoMMV.func22(sheriff, 3, "Auto Shoot", "AutoShoot")
+__XenoMMV.func22(sheriff, 4, "Auto Equip Gun", "ShootAutoEquip")
+__XenoMMV.func22(sheriff, 5, "Wait For Clear Shot", "ShootWaitClear")
+__XenoMMV.func22(sheriff, 6, "Aim For Head", "GunAimHead")
+__XenoMMV.func22(sheriff, 7, "Protect Innocents", "GunAimProtect")
+
+local murder = __XenoMMV.func20("MURDER")
+__XenoMMV.func19(murder, 1, "Knife")
+__XenoMMV.func26(murder, 1, "Kill All (Murderer)", __XenoMMV.__FruitllyKillAll, true)
+__XenoMMV.func22(murder, 2, "Knife Aura", "KnifeAura", {key = "KnifeRadius", min = 5, max = 100})
+__XenoMMV.func19(murder, 2, "Knife Aim")
+__XenoMMV.func22(murder, 1, "Knife Silent Aim", "KnifeSilentAim")
+__XenoMMV.func22(murder, 2, "Sticky Knife Target", "KnifeAimSticky")
+
+local aim = __XenoMMV.func20("AIM")
+__XenoMMV.func19(aim, 1, "Accuracy (Gun + Knife)")
+__XenoMMV.func22(aim, 1, "Predict Movement", "GunAimPrediction")
+__XenoMMV.func22(aim, 2, "Predict Jumps", "GunAimJump")
+__XenoMMV.func22(aim, 3, "Wall Check", "GunAimWallCheck")
+__XenoMMV.func23(aim, 4, "Aim Lead %", 0, 200, tbl1.GunAimLead, "GunAimLead")
+__XenoMMV.func19(aim, 2, "Camera")
+__XenoMMV.func22(aim, 1, "Camlock", "Camlock")
 
 local v17 = __XenoMMV.func20("VISUALS")
-__XenoMMV.func19(v17, 1, "Player ESP")
-__XenoMMV.func22(v17, 2, "ESP Enabled", "ESP")
-__XenoMMV.func22(v17, 3, "Show Names", "ESPNames")
-__XenoMMV.func22(v17, 4, "Show Distance", "ESPDistance")
-__XenoMMV.func19(v17, 5, "Gun ESP")
-__XenoMMV.func22(v17, 6, "Show Dropped Gun", "GunESP")
+__XenoMMV.func19(v17, 1, "ESP")
+__XenoMMV.func22(v17, 1, "ESP Enabled", "ESP")
+__XenoMMV.func22(v17, 2, "Show Names", "ESPNames")
+__XenoMMV.func22(v17, 3, "Show Distance", "ESPDistance")
+__XenoMMV.func22(v17, 4, "Show Dropped Gun", "GunESP")
+
 local v20 = __XenoMMV.func20("LOCAL")
-__XenoMMV.func19(v20, 1, "Movement Tricks")
-__XenoMMV.func22(v20, 2, "Infinite Jump", "InfiniteJump")
-__XenoMMV.func22(v20, 3, "Noclip", "Noclip")
-__XenoMMV.func19(v20, 4, "WalkSpeed")
-__XenoMMV.func24(v20, 5, "WalkSpeed", 16, "WalkSpeed")
-__XenoMMV.func22(v20, 6, "Auto WalkSpeed", "AutoWalkSpeed")
-__XenoMMV.func19(v20, 7, "JumpPower")
-__XenoMMV.func24(v20, 8, "JumpPower", 50, "JumpPower")
-__XenoMMV.func22(v20, 9, "Auto JumpPower", "AutoJumpPower")
-__XenoMMV.func19(v20, 10, "Performance")
-__XenoMMV.func22(v20, 11, "Remove Coins", "RemoveCoins")
-__XenoMMV.func22(v20, 12, "Disable Particles", "DisableParticles")
-__XenoMMV.func22(v20, 13, "Anti Lag", "AntiLag")
+__XenoMMV.func19(v20, 1, "Movement")
+__XenoMMV.func22(v20, 1, "Infinite Jump", "InfiniteJump")
+__XenoMMV.func22(v20, 2, "Noclip", "Noclip")
+__XenoMMV.func22(v20, 3, "Auto WalkSpeed", "AutoWalkSpeed", {key = "WalkSpeed"})
+__XenoMMV.func22(v20, 4, "Auto JumpPower", "AutoJumpPower", {key = "JumpPower"})
+__XenoMMV.func19(v20, 2, "Performance")
+__XenoMMV.func22(v20, 1, "Anti Lag", "AntiLag")
+__XenoMMV.func22(v20, 2, "Remove Coins", "RemoveCoins")
+
 local v21 = __XenoMMV.func20("SETTINGS")
-__XenoMMV.func19(v21, 1, "CONFIGURATION")
-__XenoMMV.func22(v21, 2, "Auto Save Config", "AutoSave")
+__XenoMMV.func19(v21, 1, "Interface")
+__XenoMMV.func22(v21, 1, "Auto Save Config", "AutoSave", {text = "Save", run = function()
+    saveConfig(true)
+    __XenoMMV.func17("Saved", "Configuration saved", "info")
+end})
 func("AutoSave", function() saveConfig(true) end)
-__XenoMMV.func26(v21, 3, "Save Config Now", function() saveConfig(true) __XenoMMV.func17("Saved", "Configuration saved", "info") end)
-__XenoMMV.func19(v21, 4, "GUI")
-__XenoMMV.func22(v21, 5, "Notifications", "Notifications")
-__XenoMMV.func22(v21, 6, "Animations", "Animations")
-__XenoMMV.func22(v21, 7, "Click Sounds", "ClickSounds")
-__XenoMMV.func23(v21, 8, "GUI Transparency", 0, 60, tbl1.GuiTransparency, "GuiTransparency")
-__XenoMMV.func19(v21, 9, "Floating Buttons")
-__XenoMMV.func22(v21, 10, "Floating Buttons Enabled", "FloatingEnabled")
-__XenoMMV.func22(v21, 11, "Lock Floating Buttons", "FloatingLocked")
-__XenoMMV.func26(
-    v21,
-    12,
-    "Manage Floating Buttons",
-    function()
-        _G.__OpenFloatingManager()
-    end
-)
-__XenoMMV.func26(
-    v21,
-    13,
-    "Reset Button Positions",
-    function()
-        _G.__ResetFloatingPositions()
-        __XenoMMV.func17("RESET", "Positions reset", "info")
-    end
-)
+__XenoMMV.func22(v21, 2, "Notifications", "Notifications")
+__XenoMMV.func22(v21, 3, "Animations", "Animations")
+__XenoMMV.func22(v21, 4, "Click Sounds", "ClickSounds")
+__XenoMMV.func23(v21, 5, "GUI Transparency", 0, 60, tbl1.GuiTransparency, "GuiTransparency")
+__XenoMMV.func19(v21, 2, "Floating Buttons")
+__XenoMMV.func22(v21, 1, "Floating Buttons Enabled", "FloatingEnabled")
+__XenoMMV.func22(v21, 2, "Lock Floating Buttons", "FloatingLocked")
+__XenoMMV.func26(v21, 3, "Manage Floating Buttons", function()
+    if _G.__OpenFloatingManager then _G.__OpenFloatingManager() end
+end)
 
 func("RemoveCoins", __XenoMMV.refreshCoinAreas)
-func("DisableParticles", __XenoMMV.refreshPerformance)
 func("AntiLag", __XenoMMV.refreshPerformance)
 
 if tbl1.RemoveCoins then
     __XenoMMV.refreshCoinAreas()
 end
-if tbl1.DisableParticles or tbl1.AntiLag then
+
+if tbl1.AntiLag then
     __XenoMMV.refreshPerformance()
 end
 
@@ -3401,7 +3448,7 @@ getgenv().BombJumpCleanup = function()
     BombJumpState.connections = {}
 end
 
-local tbl15 = {Shoot = true, KillAll = true, GrabGun = true, ShootMurderer = true, BombJump = true}
+local tbl15 = {KillAll = true, GrabGun = true, ShootMurderer = true, BombJump = true}
 
 __XenoMMV.func36 = function(arg1)
     if tbl13[arg1] then
@@ -3435,7 +3482,9 @@ __XenoMMV.func36 = function(arg1)
         }
     )
     v4.Parent = xenoHubFloatingButtons
-    __XenoMMV.func13(v4, 14)
+    __XenoMMV.func13(v4, 16)
+    local fill = Lib.gradient(v4, Lib.accent, 30)
+    fill.Enabled = false
     local edge = Instance.new("UIStroke", v4)
     edge.Color = tbl7.pink
     edge.Thickness = 1.5
@@ -3472,11 +3521,13 @@ __XenoMMV.func36 = function(arg1)
         if arg1 then
             textLabel1.Text = "ON"
             textLabel1.TextColor3 = tbl7.text
-            v4.BackgroundColor3 = tbl7.pink
+            v4.BackgroundColor3 = Color3.new(1, 1, 1)
+            fill.Enabled = true
         else
             textLabel1.Text = "OFF"
             textLabel1.TextColor3 = tbl7.dim
             v4.BackgroundColor3 = tbl7.panel
+            fill.Enabled = false
         end
     end
 
@@ -3516,18 +3567,6 @@ __XenoMMV.func36 = function(arg1)
     local function tap()
         if v6 then
             func1(arg1, not tbl1[arg1])
-        elseif arg1 == "Shoot" then
-            if __XenoMMV.func11() ~= "Sheriff" then
-                __XenoMMV.func17("Shoot", "Not sheriff/hero", "warn")
-                return
-            end
-            local target = __XenoMMV.func9()
-            if not target then
-                __XenoMMV.func17("Shoot", "No murderer", "warn")
-                return
-            end
-            local fired, reason = __XenoMMV.func32(target)
-            __XenoMMV.func17("Shoot", fired and "Fired" or reason or "Failed", fired and "info" or "warn")
         elseif arg1 == "ShootMurderer" then
             __XenoMMV.__XenoHubShootMurderer()
         elseif arg1 == "BombJump" then
@@ -3629,12 +3668,15 @@ local savedToggle = tbl1.Positions.ToggleGui
 local startViewport = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.new(800, 600)
 tbl16.Position = UDim2.new(0, savedToggle and math.clamp(savedToggle[1], 0, math.max(0, startViewport.X - v23)) or 8,
     0, savedToggle and math.clamp(savedToggle[2], 0, math.max(0, startViewport.Y - v24)) or math.floor(startViewport.Y / 2))
-tbl16.BackgroundColor3 = tbl7.pink
+tbl16.BackgroundColor3 = Color3.new(1, 1, 1)
 tbl16.Active = true
 tbl16.ZIndex = 200
 local v25 = __XenoMMV.func12(tbl16)
 v25.Parent = xenoHubFloatingButtons
 __XenoMMV.func13(v25, 24)
+Lib.gradient(v25, Lib.accent, 45)
+Lib.stroke(v25, Color3.new(1, 1, 1), 0.6, 1.5)
+v25.Visible = false
 local textLabel4 = Instance.new("TextLabel", v25)
 textLabel4.BackgroundTransparency = 1
 textLabel4.Size = UDim2.new(1, 0, 1, 0)
@@ -3675,11 +3717,12 @@ end, function()
         task.defer(saveConfig)
     elseif not toggleHelped then
         Lib.click()
-        xenoHubMMVUtility.Enabled = not xenoHubMMVUtility.Enabled
+        Lib.setMenu(not xenoHubMMVUtility.Enabled)
     end
 end)
 
 __FruitllyTrackConn1(xenoHubMMVUtility:GetPropertyChangedSignal("Enabled"):Connect(function()
+    v25.Visible = not xenoHubMMVUtility.Enabled
     for _, button in pairs(tbl13) do
         button.Visible = not xenoHubMMVUtility.Enabled
     end
@@ -3698,7 +3741,16 @@ function _G.__OpenFloatingManager()
     local width, height = math.min(440, viewport.X - 24), math.min(420, viewport.Y - 24)
     local card = __XenoMMV.func12({Size = UDim2.new(0, width, 0, height), Position = UDim2.new(0.5, -width / 2, 0.5, -height / 2), BackgroundColor3 = tbl7.dark, Active = true})
     card.Parent = panel
-    __XenoMMV.func13(card, 14)
+    __XenoMMV.func13(card, 18)
+    Lib.gradient(Lib.stroke(card, Color3.new(1, 1, 1), 0.45, 1.5), Lib.accent, 35)
+    local pop = Instance.new("UIScale", card)
+    pop.Scale = 0.85
+    Lib.animate(pop, 0.25, Enum.EasingStyle.Back, {Scale = 1})
+    local reset = button(card, "Reset", UDim2.new(0, 64, 0, 32), UDim2.new(1, -152, 0, 7), tbl7.slot)
+    reset.Activated:Connect(function()
+        Lib.click()
+        _G.__ResetFloatingPositions()
+    end)
     label(card, "Floating buttons", UDim2.new(1, -100, 0, 46), UDim2.new(0, 16, 0, 0), 15, tbl7.text, Enum.Font.GothamBlack)
     button(card, "Done", UDim2.new(0, 72, 0, 32), UDim2.new(1, -82, 0, 7), tbl7.pink).Activated:Connect(function()
         Lib.click()
@@ -3759,7 +3811,7 @@ function _G.__OpenFloatingManager()
                 value.Text = field[2] .. "\n" .. (field[1] == "Size" and string.format("%.1f", current) or tostring(current))
             end
             render()
-            for _, step in ipairs({{"−", -1, UDim2.new(0, 2, 0, 6)}, {"+", 1, UDim2.new(1, -30, 0, 6)}}) do
+            for _, step in ipairs({{"-", -1, UDim2.new(0, 2, 0, 6)}, {"+", 1, UDim2.new(1, -30, 0, 6)}}) do
                 button(cell, step[1], UDim2.new(0, 28, 0, 32), step[3], tbl7.panel).Activated:Connect(function()
                     Lib.click()
                     local settings = __XenoMMV.funcFloatingButtonSettings(key)
@@ -4200,47 +4252,6 @@ func(
     end
 )
 local v37
-func(
-    "SpeedGlitch",
-    function(arg1)
-        if v37 then
-            v37:Disconnect()
-            v37 = nil
-        end
-        if arg1 then
-            __XenoMMV.func17("SPEED", "Enabled", "info")
-            local num = 0
-            v37 = __FruitllyTrackConn1(
-                RunService.Heartbeat:Connect(function(deltaTime)
-                    if not tbl1.SpeedGlitch then
-                        return
-                    end
-
-                    num = num + deltaTime
-
-                    if num < 0.2 then
-                        return
-                    end
-
-                    num = 0
-                    local v1 = __XenoMMV.func4(LocalPlayer)
-
-                    if v1 and v1.WalkSpeed ~= 32 then
-                        v1.WalkSpeed = 32
-                    end
-                end)
-            )
-        else
-            local v1 = __XenoMMV.func4(LocalPlayer)
-
-            if v1 then
-                v1.WalkSpeed = tbl1.WalkSpeed
-            end
-
-            __XenoMMV.func17("SPEED", "Disabled", "info")
-        end
-    end
-)
 local v38
 func(
     "AntiAFK",
@@ -4424,7 +4435,9 @@ func(
                     end
 
                     num = tick()
-                    __XenoMMV.func32(v2)
+                    if not __XenoMMV.func32(v2) then
+                        num = tick() - 0.45
+                    end
                 end)
             )
         else
@@ -5002,31 +5015,17 @@ __FruitllyTrackConn1(
         local KeyCode = input.KeyCode
 
         if KeyCode == tbl1.Hotkeys.ToggleGui then
-            xenoHubMMVUtility.Enabled = not xenoHubMMVUtility.Enabled
+            Lib.setMenu(not xenoHubMMVUtility.Enabled)
         elseif KeyCode == tbl1.Hotkeys.Camlock then
             func1("Camlock", not tbl1.Camlock)
-        elseif KeyCode == tbl1.Hotkeys.Shoot then
-            local v1 = __XenoMMV.func11()
-            if v1 == "Sheriff" or v1 == "Hero" then
-                local v2 = __XenoMMV.func9()
-                if v2 then
-                    if __XenoMMV.func32(v2) then
-                        __XenoMMV.func17("Shoot", "Fired at " .. v2.Name, "info")
-                    else
-                        __XenoMMV.func17("Shoot", "Failed", "warn")
-                    end
-                else
-                    __XenoMMV.func17("Shoot", "No murderer", "warn")
-                end
-            else
-                __XenoMMV.func17("Shoot", "Not sheriff/hero", "warn")
-            end
+        elseif KeyCode == tbl1.Hotkeys.ShootMurderer then
+            __XenoMMV.__XenoHubShootMurderer()
         elseif KeyCode == tbl1.Hotkeys.KillAll then
             if _G.__FruitllyKillAll then
                 _G.__FruitllyKillAll()
             end
-        elseif KeyCode == tbl1.Hotkeys.SpeedGlitch then
-            func1("SpeedGlitch", not tbl1.SpeedGlitch)
+        elseif KeyCode == tbl1.Hotkeys.AutoWalkSpeed then
+            func1("AutoWalkSpeed", not tbl1.AutoWalkSpeed)
         elseif KeyCode == tbl1.Hotkeys.SilentAim then
             func1("SilentAim", not tbl1.SilentAim)
         end
