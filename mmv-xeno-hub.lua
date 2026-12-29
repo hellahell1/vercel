@@ -122,9 +122,6 @@ local tbl1 = {
     AntiLag = false,
     ShootAutoEquip = true,
     ShootWaitClear = true,
-    
-    
-    
     GunAimLead = 100,
     KnifeRadius = 10,
     WalkSpeed = 16,
@@ -302,10 +299,13 @@ end
 
 __XenoMMV.func6 = function(player, arg2)
     local v1 = arg2 == "Weapon_Knife" and "Knife" or arg2 == "Weapon_Gun" and "Gun"
-    local tbl = {}
-    tbl[1], tbl[2] = player:FindFirstChild("Backpack"), player.Character
-
-    for _, v2 in ipairs(tbl) do
+        for slot = 1, 2 do
+        local v2
+        if slot == 1 then
+            v2 = player:FindFirstChild("Backpack")
+        else
+            v2 = player.Character
+        end
         if v2 then
             for _, child in ipairs(v2:GetChildren()) do
                 if child:IsA("Tool") then
@@ -376,9 +376,25 @@ __XenoMMV.func7 = function()
     return cache.value
 end
 
-__XenoMMV.func8 = function(arg1)
+__XenoMMV.gunHeldByAnyone = function()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if __XenoMMV.func6(player, "Weapon_Gun") and __XenoMMV.func5(player) then
+            return true
+        end
+    end
+    return false
+end
+
+__XenoMMV.func8Raw = function(arg1)
     if not arg1 then
         return "Unknown"
+    end
+
+    if __XenoMMV.func6(arg1, "Weapon_Knife") then
+        return "Murderer"
+    end
+    if __XenoMMV.func6(arg1, "Weapon_Gun") then
+        return "Sheriff"
     end
 
     local roundData = CurrentRoundClient and CurrentRoundClient.PlayerData
@@ -391,7 +407,7 @@ __XenoMMV.func8 = function(arg1)
             if role == "Murderer" then
                 return "Murderer"
             elseif role == "Sheriff" or role == "Hero" then
-                return "Sheriff"
+                return __XenoMMV.gunHeldByAnyone() and "Innocent" or "Sheriff"
             elseif role == "Innocent" or role == "Survivor" or role == "Zombie" then
                 return "Innocent"
             end
@@ -411,6 +427,20 @@ __XenoMMV.func8 = function(arg1)
         return "Innocent"
     end
     return "Unknown"
+end
+
+__XenoMMV.roleCache = setmetatable({}, {__mode = "k"})
+__XenoMMV.func8 = function(player)
+    if not player then
+        return "Unknown"
+    end
+    local entry = __XenoMMV.roleCache[player]
+    local now = os.clock()
+    if not entry or now - entry.at >= 0.2 then
+        entry = {at = now, role = __XenoMMV.func8Raw(player)}
+        __XenoMMV.roleCache[player] = entry
+    end
+    return entry.role
 end
 
 __XenoMMV.func9 = function()
@@ -1618,71 +1648,52 @@ __XenoMMV.queueCoinContainerRefresh = function()
     end)
 end
 
-local performanceWorkspaceConnection
-local performanceLightingConnection
+local lagConnections = {}
+local lagQueue = {}
+
+__XenoMMV.drainLagQueue = function(budget)
+    local started = os.clock()
+    local handled = 0
+    while #lagQueue > 0 do
+        local instance = table.remove(lagQueue)
+        if instance.Parent then
+            __XenoMMV.optimizeParticles(instance)
+            __XenoMMV.optimizeAntiLagObject(instance)
+        end
+        handled += 1
+        if handled % 20 == 0 and os.clock() - started >= budget then
+            break
+        end
+    end
+end
 
 __XenoMMV.refreshPerformance = function()
-    local useParticles = tbl1.AntiLag
     local Lighting = game:GetService("Lighting")
-
-    if useParticles or tbl1.AntiLag then
-        if not performanceWorkspaceConnection then
-            performanceWorkspaceConnection = __XenoMMV.__FruitllyTrackConn(Workspace.DescendantAdded:Connect(function(instance)
-                if tbl1.AntiLag then
-                    __XenoMMV.optimizeParticles(instance)
-                end
-                if tbl1.AntiLag then
-                    __XenoMMV.optimizeAntiLagObject(instance)
-                end
-            end))
-        end
-    else
-        if performanceWorkspaceConnection then
-            performanceWorkspaceConnection:Disconnect()
-            performanceWorkspaceConnection = nil
-        end
-    end
-
     if tbl1.AntiLag then
+        if #lagConnections > 0 then
+            return
+        end
         __XenoMMV.applyAntiLagEnvironment()
-        for _, instance in ipairs(Workspace:GetDescendants()) do
-            __XenoMMV.optimizeAntiLagObject(instance)
+        for _, container in ipairs({Workspace, Lighting}) do
+            table.insert(lagConnections, __XenoMMV.__FruitllyTrackConn(container.DescendantAdded:Connect(function(instance)
+                table.insert(lagQueue, instance)
+            end)))
+            for _, instance in ipairs(container:GetDescendants()) do
+                table.insert(lagQueue, instance)
+            end
         end
-        for _, instance in ipairs(Lighting:GetDescendants()) do
-            __XenoMMV.optimizeAntiLagObject(instance)
-        end
+        table.insert(lagConnections, __XenoMMV.__FruitllyTrackConn(RunService.Heartbeat:Connect(function()
+            __XenoMMV.drainLagQueue(0.002)
+        end)))
     else
+        for _, connection in ipairs(lagConnections) do
+            connection:Disconnect()
+        end
+        table.clear(lagConnections)
+        table.clear(lagQueue)
+        __XenoMMV.restoreSnapshot(performanceSnapshots.particles)
         __XenoMMV.restoreSnapshot(performanceSnapshots.antiLag)
         __XenoMMV.restoreAntiLagFpsCap()
-    end
-
-    if tbl1.AntiLag then
-        if not performanceLightingConnection then
-            performanceLightingConnection = __XenoMMV.__FruitllyTrackConn(Lighting.DescendantAdded:Connect(function(instance)
-                if tbl1.AntiLag then
-                    __XenoMMV.optimizeParticles(instance)
-                end
-                if tbl1.AntiLag then
-                    __XenoMMV.optimizeAntiLagObject(instance)
-                end
-            end))
-        end
-    else
-        if performanceLightingConnection then
-            performanceLightingConnection:Disconnect()
-            performanceLightingConnection = nil
-        end
-    end
-
-    if useParticles then
-        for _, instance in ipairs(Workspace:GetDescendants()) do
-            __XenoMMV.optimizeParticles(instance)
-        end
-        for _, instance in ipairs(Lighting:GetDescendants()) do
-            __XenoMMV.optimizeParticles(instance)
-        end
-    else
-        __XenoMMV.restoreSnapshot(performanceSnapshots.particles)
     end
 end
 
@@ -2072,6 +2083,7 @@ __XenoMMV.__FruitllyTrackConn(RunService.Heartbeat:Connect(function(delta)
             elseif now - record.time >= 0.05 then
                 local elapsed = now - record.time
                 local measured = (root.Position - record.position) / elapsed
+                record.vertical, record.step = measured.Y, elapsed
                 measured = Vector3.new(measured.X, 0, measured.Z)
                 record.still = measured.Magnitude < 1 and record.still + elapsed or 0
                 if measured.Magnitude > 80 or record.still >= 0.12 then
@@ -2088,6 +2100,21 @@ __XenoMMV.__FruitllyTrackConn(RunService.Heartbeat:Connect(function(delta)
         end
     end
 end))
+
+__XenoMMV.airState = function(root, humanoid)
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {root.Parent}
+    params.RespectCanCollide = true
+    local standing = humanoid.HipHeight > 0 and humanoid.HipHeight + root.Size.Y / 2 or 3
+    local vertical = root.AssemblyLinearVelocity.Y
+    local record = motion[root]
+    if math.abs(vertical) < 1 and record and record.vertical and math.abs(record.vertical) < 150 then
+        vertical = record.vertical - Workspace.Gravity * record.step / 2
+    end
+    local hit = Workspace:Raycast(root.Position, Vector3.new(0, -(standing + 1), 0), params)
+    return not hit or vertical > 8, math.clamp(vertical, -120, 75)
+end
 
 local AIM_PARTS = {"UpperTorso", "Torso", "HumanoidRootPart", "Head", "LowerTorso"}
 local AIM_PARTS_HEAD = {"Head", "UpperTorso", "Torso", "HumanoidRootPart", "LowerTorso"}
@@ -2153,8 +2180,9 @@ __XenoMMV.__XenoPredictGunAimPoint = function(target, origin)
     end
     local lead = (math.clamp(__XenoMMV.__XenoGetPingMs() / 2000 + 0.05, 0.05, 0.3) + Lib.frameLag()) * tbl1.GunAimLead / 100
     local vertical = 0
-    if tbl1.GunAimJump and humanoid.FloorMaterial == Enum.Material.Air then
-        vertical = math.clamp(root.AssemblyLinearVelocity.Y, -75, 75) * lead - 0.5 * Workspace.Gravity * lead * lead
+    local airborne, fallSpeed = __XenoMMV.airState(root, humanoid)
+    if tbl1.GunAimJump and airborne then
+        vertical = fallSpeed * lead - 0.5 * Workspace.Gravity * lead * lead
         vertical = __XenoMMV.clampToFloor(vertical, root, humanoid)
     end
     local offset = horizontal * lead + Vector3.new(0, vertical, 0)
@@ -2784,11 +2812,12 @@ __XenoGetKnifeAimPoint = function()
 
         local point = targetPart.Position
         if tbl1.GunAimPrediction then
-            local airborne = tbl1.GunAimJump and targetHumanoid.FloorMaterial == Enum.Material.Air
+            local airborne, fallSpeed = __XenoMMV.airState(targetRoot, targetHumanoid)
+            airborne = tbl1.GunAimJump and airborne
             local travel = 0
             for _ = 1, 5 do
                 travel = math.clamp((pingSeconds + (point - origin).Magnitude / 96) * leadScale, 0, 4)
-                local vertical = airborne and (velocity.Y * travel - 0.5 * Workspace.Gravity * travel * travel) or 0
+                local vertical = airborne and (fallSpeed * travel - 0.5 * Workspace.Gravity * travel * travel) or 0
                 vertical = __XenoMMV.clampToFloor(vertical, targetRoot, targetHumanoid)
                 point = targetPart.Position + Vector3.new(velocity.X * travel, vertical, velocity.Z * travel)
             end
@@ -3553,6 +3582,13 @@ __XenoMMV.func36 = function(arg1)
     if v6 then
         func2(tbl1[arg1])
         func(arg1, func2)
+        v4.Destroying:Connect(function()
+            local listeners = tbl6[arg1]
+            local index = listeners and table.find(listeners, func2)
+            if index then
+                table.remove(listeners, index)
+            end
+        end)
     else
         textLabel1.Text = ""
         textLabel1.TextColor3 = tbl7.cyan
@@ -4193,20 +4229,14 @@ func(
                         return
                     end
 
-                    for _, descendant in ipairs(Workspace:GetDescendants()) do
-                        if
-                            descendant:IsA("BasePart")
-                                and not descendant.Anchored
-                                and not descendant:IsDescendantOf(Character)
-                        then
-                            local AssemblyAngularVelocity = descendant.AssemblyAngularVelocity
-                            if
-                                descendant.AssemblyLinearVelocity.Magnitude > 3
-                                    or AssemblyAngularVelocity.Magnitude > 3
-                            then
-                                pcall(function()
-                                    descendant.CanCollide = false
-                                end)
+                    for _, player in ipairs(Players:GetPlayers()) do
+                        local other = player ~= LocalPlayer and player.Character
+                        local root = other and other:FindFirstChild("HumanoidRootPart")
+                        if root and (root.AssemblyLinearVelocity.Magnitude > 3 or root.AssemblyAngularVelocity.Magnitude > 3) then
+                            for _, part in ipairs(other:GetDescendants()) do
+                                if part:IsA("BasePart") and part.CanCollide then
+                                    part.CanCollide = false
+                                end
                             end
                         end
                     end
@@ -4643,6 +4673,11 @@ __XenoMMV.func48 = function(player)
         return
     end
 
+    if not __XenoMMV.func5(player) then
+        __XenoMMV.func46(player)
+        return
+    end
+
     local Character = player.Character
 
     if not Character then
@@ -4756,7 +4791,7 @@ __XenoMMV.func52 = function()
                 local character = player.Character
                 local rootPart = character and character:FindFirstChild("HumanoidRootPart")
                 local existing = tbl18[player]
-                if rootPart then
+                if rootPart and __XenoMMV.func5(player) then
                     if not existing
                         or not existing.highlight or not existing.highlight.Parent
                         or not existing.billboard or not existing.billboard.Parent
@@ -5103,9 +5138,16 @@ task.spawn(function()
         task.wait(20)
 
         for _, snapshot in pairs(performanceSnapshots) do
+            local keys = {}
             for instance in pairs(snapshot) do
-                if not instance:IsDescendantOf(game) then
+                table.insert(keys, instance)
+            end
+            for index, instance in ipairs(keys) do
+                if not instance:IsDescendantOf(game) and not instance:IsA("RenderSettings") then
                     snapshot[instance] = nil
+                end
+                if index % 500 == 0 then
+                    task.wait()
                 end
             end
         end
