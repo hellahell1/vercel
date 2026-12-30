@@ -1208,7 +1208,7 @@ __XenoMMV.func13(roleChip, 12)
 local roleInstantLabel = Instance.new("TextLabel", xenoHubToasts)
 roleInstantLabel.Name = "XenoRoleInstantDisplay"
 roleInstantLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-roleInstantLabel.Position = UDim2.new(0.5, 0, 0.5, -8)
+roleInstantLabel.Position = UDim2.new(0.5, 0, 0.5, -13)
 roleInstantLabel.Size = UDim2.new(0, 260, 0, 44)
 roleInstantLabel.BackgroundTransparency = 1
 roleInstantLabel.BorderSizePixel = 0
@@ -1223,46 +1223,84 @@ roleInstantLabel.TextYAlignment = Enum.TextYAlignment.Center
 roleInstantLabel.Visible = false
 roleInstantLabel.ZIndex = 100
 
-task.spawn(function()
-    local lastDisplayedRole = nil
-    local hideRoleAt = 0
-    while flag and roleInstantLabel.Parent do
-        if tbl1.ShowRoleInstantly then
-            local role = __XenoMMV.detectLocalRoleInstantly()
-            if role == "Murderer" or role == "Sheriff" or role == "Innocent" then
-                if role ~= lastDisplayedRole then
-                    lastDisplayedRole = role
-                    hideRoleAt = os.clock() + 5
-                    roleInstantLabel.Text = string.upper(role)
-                    if role == "Murderer" then
-                        roleInstantLabel.TextColor3 = tbl7.red
-                    elseif role == "Sheriff" then
-                        roleInstantLabel.TextColor3 = Color3.fromRGB(65, 145, 255)
-                    else
-                        roleInstantLabel.TextColor3 = tbl7.green
-                    end
-                    roleInstantLabel.Visible = true
-                end
-                if hideRoleAt > 0 and os.clock() >= hideRoleAt then
-                    roleInstantLabel.Visible = false
-                    roleInstantLabel.Text = ""
-                    hideRoleAt = 0
-                end
-            else
-                roleInstantLabel.Visible = false
-                roleInstantLabel.Text = ""
-                lastDisplayedRole = nil
-                hideRoleAt = 0
-            end
-        else
-            roleInstantLabel.Visible = false
-            roleInstantLabel.Text = ""
-            lastDisplayedRole = nil
-            hideRoleAt = 0
-        end
-        task.wait(0.2)
+__XenoMMV.roleDisplayState = {lastRole = nil, roundActive = false, hideAt = 0, elapsed = 0}
+__XenoMMV.__XenoTrackConn(RunService.Heartbeat:Connect(function(deltaTime)
+    local state = __XenoMMV.roleDisplayState
+    state.elapsed += deltaTime
+    if state.elapsed < 0.1 then return end
+    state.elapsed = 0
+
+    if not flag or not roleInstantLabel.Parent then return end
+
+    if not tbl1.ShowRoleInstantly then
+        roleInstantLabel.Visible = false
+        roleInstantLabel.Text = ""
+        state.lastRole = nil
+        state.roundActive = false
+        state.hideAt = 0
+        return
     end
-end)
+
+    local data = CurrentRoundClient and CurrentRoundClient.PlayerData
+    if type(data) ~= "table" or next(data) == nil then
+        if state.roundActive then
+            state.roundActive = false
+            state.lastRole = nil
+        end
+        roleInstantLabel.Visible = false
+        roleInstantLabel.Text = ""
+        state.hideAt = 0
+        return
+    end
+
+    state.roundActive = true
+    local playerData = data[LocalPlayer.Name]
+        or data[LocalPlayer.UserId]
+        or data[tostring(LocalPlayer.UserId)]
+
+    if type(playerData) ~= "table" or playerData.Role == nil then
+        roleInstantLabel.Visible = false
+        roleInstantLabel.Text = ""
+        state.lastRole = nil
+        state.hideAt = 0
+        return
+    end
+
+    local role = tostring(playerData.Role)
+    if role == "Hero" then
+        role = "Sheriff"
+    elseif role == "Survivor" or role == "Zombie" then
+        role = "Innocent"
+    end
+
+    if role ~= "Murderer" and role ~= "Sheriff" and role ~= "Innocent" then
+        roleInstantLabel.Visible = false
+        roleInstantLabel.Text = ""
+        state.lastRole = nil
+        state.hideAt = 0
+        return
+    end
+
+    if role ~= state.lastRole then
+        state.lastRole = role
+        state.hideAt = os.clock() + 5
+        roleInstantLabel.Text = string.upper(role)
+        if role == "Murderer" then
+            roleInstantLabel.TextColor3 = tbl7.red
+        elseif role == "Sheriff" then
+            roleInstantLabel.TextColor3 = Color3.fromRGB(65, 145, 255)
+        else
+            roleInstantLabel.TextColor3 = tbl7.green
+        end
+        roleInstantLabel.Visible = true
+    end
+
+    if state.hideAt > 0 and os.clock() >= state.hideAt then
+        roleInstantLabel.Visible = false
+        roleInstantLabel.Text = ""
+        state.hideAt = 0
+    end
+end))
 task.spawn(function()
     while flag and xenoHubMMVUtility.Parent do
         roleChip.Text = __XenoMMV.func11()
