@@ -6,14 +6,14 @@ local LocalPlayer = Players.LocalPlayer
 if getgenv().BombJumpCleanup then
     pcall(getgenv().BombJumpCleanup)
 end
-if getgenv().__FruitllySessionKill then
-    pcall(getgenv().__FruitllySessionKill)
+if getgenv().__XenoSessionKill then
+    pcall(getgenv().__XenoSessionKill)
 end
 
 for _, v1 in ipairs({CoreGui, LocalPlayer:WaitForChild("PlayerGui")}) do
     for _, v2 in
         ipairs(
-            {"XenoHubMMVUtility", "XenoHubFloatingButtons", "XenoHubToasts", "FruitllyMM2Utility", "FruitllyFloatingButtons", "FruitllyToasts", "FruitllyFOVCircle"}
+            {"XenoHubMMVUtility", "XenoHubFloatingButtons", "XenoHubToasts", "XenoMM2Utility", "XenoFloatingButtons", "XenoToasts", "XenoFOVCircle"}
         )
     do
         local v3 = v1:FindFirstChild(v2)
@@ -25,17 +25,17 @@ end
 
 pcall(function()
     local WeaponService = require(game:GetService("ReplicatedStorage").ClientServices.WeaponService)
-    if WeaponService and _G.__FruitllyOrigGMTCF then
-        WeaponService.GetMouseTargetCFrame = _G.__FruitllyOrigGMTCF
-        WeaponService.GetTargetPosition = _G.__FruitllyOrigGTP
+    if WeaponService and _G.__XenoOrigGMTCF then
+        WeaponService.GetMouseTargetCFrame = _G.__XenoOrigGMTCF
+        WeaponService.GetTargetPosition = _G.__XenoOrigGTP
     end
 end)
-_G.__FruitllyWeaponServicePatched = nil
-_G.__FruitllyOrigGMTCF = nil
-_G.__FruitllyOrigGTP = nil
+_G.__XenoWeaponServicePatched = nil
+_G.__XenoOrigGMTCF = nil
+_G.__XenoOrigGTP = nil
 local tbl = {}
 
-__XenoMMV.__FruitllyTrackConn = function(arg1)
+__XenoMMV.__XenoTrackConn = function(arg1)
     if arg1 then
         table.insert(tbl, arg1)
     end
@@ -44,7 +44,7 @@ end
 
 local flag = true
 
-getgenv().__FruitllySessionKill = function()
+getgenv().__XenoSessionKill = function()
     flag = false
 
     for _, v1 in ipairs(tbl) do
@@ -56,7 +56,7 @@ getgenv().__FruitllySessionKill = function()
     tbl = {}
 end
 
-getgenv().__FruitllySessionAlive = function()
+getgenv().__XenoSessionAlive = function()
     return flag
 end
 
@@ -129,6 +129,7 @@ local tbl1 = {
     KnifeRadius = 10,
     ShowKnifeAura = false,
     ESPInnocent = false,
+    ShowRoleInstantly = false,
     ESPMurderer = false,
     ESPSheriff = false,
     WalkSpeed = 16,
@@ -140,7 +141,7 @@ local CONFIG_FOLDER = "XenoHub"
 local CONFIG_FILE = CONFIG_FOLDER .. "/MMV_Config.json"
 local configKeys = {
     "FlingMurderer", "FlingSheriff", "FlingSelected", "AntiAFK",
-    "AutoGrabGun", "AutoGrabGunDistance", "AutoShoot", "KnifeAura", "Camlock", "ESP", "ESPNames", "ESPInnocent", "ESPMurderer", "ESPSheriff", "ShowKnifeAura",
+    "AutoGrabGun", "AutoGrabGunDistance", "AutoShoot", "KnifeAura", "Camlock", "ESP", "ESPNames", "ESPInnocent", "ShowRoleInstantly", "ESPMurderer", "ESPSheriff", "ShowKnifeAura",
     "ESPDistance", "GunESP", "AutoSave", "AntiFling", "InfiniteJump", "Noclip",
     "AutoWalkSpeed", "AutoJumpPower", "SilentAim", "KnifeSilentAim",
     
@@ -376,7 +377,6 @@ __XenoMMV.func7 = function()
     return false
 end
 
--- LAGFIX: round check scanned every player's tools many times per tick
 __XenoMMV.func7Raw = __XenoMMV.func7
 __XenoMMV.func7Cache = {at = -1, value = false}
 __XenoMMV.func7 = function()
@@ -478,6 +478,51 @@ __XenoMMV.func11 = function()
     return (__XenoMMV.func8(LocalPlayer))
 end
 
+__XenoMMV.getFreshPlayerRole = function(player, roundData)
+    if not player then return nil end
+    local playerData = roundData and (
+        roundData[player.Name]
+        or roundData[player.UserId]
+        or roundData[tostring(player.UserId)]
+    )
+    if playerData and playerData.Role then
+        local role = tostring(playerData.Role)
+        if role == "Murderer" then return "Murderer" end
+        if role == "Sheriff" or role == "Hero" then return "Sheriff" end
+        if role == "Innocent" or role == "Survivor" or role == "Zombie" then return "Innocent" end
+    end
+    if __XenoMMV.func6(player, "Weapon_Knife") then return "Murderer" end
+    if __XenoMMV.func6(player, "Weapon_Gun") then return "Sheriff" end
+    return nil
+end
+
+__XenoMMV.detectLocalRoleInstantly = function()
+    local roundData = CurrentRoundClient and CurrentRoundClient.PlayerData
+    local localRole = __XenoMMV.getFreshPlayerRole(LocalPlayer, roundData)
+    if localRole == "Murderer" or localRole == "Sheriff" then
+        return localRole
+    end
+
+    local hasMurderer = false
+    local hasSheriff = false
+    local roundActive = false
+    for _, player in ipairs(Players:GetPlayers()) do
+        local role = __XenoMMV.getFreshPlayerRole(player, roundData)
+        if role == "Murderer" then
+            roundActive = true
+            if player ~= LocalPlayer then hasMurderer = true end
+        elseif role == "Sheriff" then
+            roundActive = true
+            if player ~= LocalPlayer then hasSheriff = true end
+        end
+    end
+
+    if not roundActive then return nil end
+    if not hasMurderer then return "Murderer" end
+    if not hasSheriff then return "Sheriff" end
+    return "Innocent"
+end
+
 local tbl7 = {
     dark = Color3.fromRGB(13, 14, 20),
     panel = Color3.fromRGB(23, 25, 35),
@@ -560,7 +605,7 @@ __XenoMMV.pointerDrag = function(handle, onStart, onMove, onEnd)
         active, origin, moved = input, input.Position, false
         onStart(input)
     end)
-    local changed = __XenoMMV.__FruitllyTrackConn(UserInputService.InputChanged:Connect(function(input)
+    local changed = __XenoMMV.__XenoTrackConn(UserInputService.InputChanged:Connect(function(input)
         if not active then return end
         local mouse = active.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement
         if input ~= active and not mouse then return end
@@ -568,7 +613,7 @@ __XenoMMV.pointerDrag = function(handle, onStart, onMove, onEnd)
         if delta.Magnitude > 6 then moved = true end
         onMove(delta, input, moved)
     end))
-    local ended = __XenoMMV.__FruitllyTrackConn(UserInputService.InputEnded:Connect(function(input)
+    local ended = __XenoMMV.__XenoTrackConn(UserInputService.InputEnded:Connect(function(input)
         if not active then return end
         local mouse = active.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1
         if input ~= active and not mouse then return end
@@ -842,7 +887,7 @@ __XenoMMV.bindMainGuiViewport = function()
     end
     local camera = Workspace.CurrentCamera
     if camera then
-        mainGuiViewportConnection = __XenoMMV.__FruitllyTrackConn(camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+        mainGuiViewportConnection = __XenoMMV.__XenoTrackConn(camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
             if uiScale.Scale > 0 then
                 uiScale.Scale = __XenoMMV.getMainGuiFitScale()
                 local main = xenoHubMMVUtility:FindFirstChild("Main")
@@ -852,7 +897,7 @@ __XenoMMV.bindMainGuiViewport = function()
     end
 end
 __XenoMMV.bindMainGuiViewport()
-__XenoMMV.__FruitllyTrackConn(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(__XenoMMV.bindMainGuiViewport))
+__XenoMMV.__XenoTrackConn(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(__XenoMMV.bindMainGuiViewport))
 local v9 = __XenoMMV.func12({Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Active = true})
 v9.Parent = v8
 
@@ -910,9 +955,10 @@ end
 
 local Lib = {help = {
     ["Silent Aim"] = "As Sheriff or Hero, your own shots use the same aim as Shoot Murderer. Warns you when there is no clear shot.",
-    ["ESP Innocent"] = "Highlights innocent players.",
-    ["ESP Murder"] = "Highlights the murderer.",
-    ["ESP Sheriff"] = "Highlights the sheriff or hero.",
+    ["Show Role Instantly"] = "Displays your detected role in the middle of the screen and refreshes it during each round.",
+    ["Esp Innocent"] = "Highlights innocent players.",
+    ["Esp Murder"] = "Highlights the murderer.",
+    ["Esp Sheriff"] = "Highlights the sheriff or hero.",
     ["Show Knife Aura"] = "Draws a red ring on the floor showing the Knife Aura radius.",
     ["Notify"] = "On shows notifications. Off hides them all.",
     ["Anti Lag"] = "Turns off particles, screen effects, small lights and shadows.",
@@ -921,7 +967,7 @@ local Lib = {help = {
     ["Sheriff"] = "Gun pickup, shooting and sheriff aim controls.",
     ["Murder"] = "Knife, Knife Aura and murderer aim controls.",
     ["Aim"] = "Gun aim, knife aim, accuracy and Camlock.",
-    ["Visuals"] = "ESP for players and the dropped gun.",
+    ["Visuals"] = "Esp for players and the dropped gun.",
     ["Local"] = "Your movement and performance settings.",
     ["Settings"] = "Saving, interface and floating buttons.",
     ["Fling Murderer"] = "Keeps flinging the murderer while this is on.",
@@ -947,8 +993,8 @@ local Lib = {help = {
     ["Wall Check"] = "Skips shots that a wall would block.",
     ["Aim Lead %"] = "Scales the lead for gun and knife. Lower it if shots land ahead, raise it if they land behind.",
     ["Camlock"] = "Turns your camera to follow a visible target. It switches off if there is none.",
-    ["Show Names"] = "Shows names on ESP.",
-    ["Show Distance"] = "Shows distance on ESP.",
+    ["Show Names"] = "Shows names on Esp.",
+    ["Show Distance"] = "Shows distance on Esp.",
     ["Show Dropped Gun"] = "Marks the dropped gun.",
     ["Infinite Jump"] = "Lets you jump again while in the air.",
     ["Noclip"] = "Lets your character pass through objects.",
@@ -1158,6 +1204,48 @@ roleChip.BackgroundTransparency = 0
 roleChip.BackgroundColor3 = tbl7.slot
 roleChip.TextXAlignment = Enum.TextXAlignment.Center
 __XenoMMV.func13(roleChip, 12)
+
+local roleInstantLabel = Instance.new("TextLabel", xenoHubToasts)
+roleInstantLabel.Name = "XenoRoleInstantDisplay"
+roleInstantLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+roleInstantLabel.Position = UDim2.new(0.5, 0, 0.5, -8)
+roleInstantLabel.Size = UDim2.new(0, 260, 0, 44)
+roleInstantLabel.BackgroundTransparency = 1
+roleInstantLabel.BorderSizePixel = 0
+roleInstantLabel.Font = Enum.Font.GothamBlack
+roleInstantLabel.TextSize = 25
+roleInstantLabel.Text = ""
+roleInstantLabel.TextColor3 = Color3.new(1, 1, 1)
+roleInstantLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+roleInstantLabel.TextStrokeTransparency = 0.25
+roleInstantLabel.TextXAlignment = Enum.TextXAlignment.Center
+roleInstantLabel.TextYAlignment = Enum.TextYAlignment.Center
+roleInstantLabel.Visible = false
+roleInstantLabel.ZIndex = 100
+
+task.spawn(function()
+    while flag and roleInstantLabel.Parent do
+        if tbl1.ShowRoleInstantly then
+            local role = __XenoMMV.detectLocalRoleInstantly()
+            if role then
+                roleInstantLabel.Text = string.upper(role)
+                if role == "Murderer" then
+                    roleInstantLabel.TextColor3 = tbl7.red
+                elseif role == "Sheriff" then
+                    roleInstantLabel.TextColor3 = Color3.fromRGB(65, 145, 255)
+                else
+                    roleInstantLabel.TextColor3 = tbl7.green
+                end
+                roleInstantLabel.Visible = true
+            else
+                roleInstantLabel.Visible = false
+            end
+        else
+            roleInstantLabel.Visible = false
+        end
+        task.wait(0.2)
+    end
+end)
 task.spawn(function()
     while flag and xenoHubMMVUtility.Parent do
         roleChip.Text = __XenoMMV.func11()
@@ -1259,7 +1347,7 @@ __XenoMMV.func19 = function(page, order, text)
     Lib.stroke(card, tbl7.border, 0.35)
     local layout = Instance.new("UIListLayout", card)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
-    local header = label(card, text:upper(), UDim2.new(1, 0, 0, 32), UDim2.new(), 11, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+    local header = label(card, text:lower() == "esp" and "Esp" or text:upper(), UDim2.new(1, 0, 0, 32), UDim2.new(), 11, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
     header.LayoutOrder = 0
     Instance.new("UIPadding", header).PaddingLeft = UDim.new(0, 14)
     Lib.gradient(header)
@@ -1615,7 +1703,7 @@ __XenoMMV.refreshPerformance = function()
         end
         __XenoMMV.applyAntiLagEnvironment()
         for _, container in ipairs({Workspace, Lighting}) do
-            table.insert(lagConnections, __XenoMMV.__FruitllyTrackConn(container.DescendantAdded:Connect(__XenoMMV.optimizeAntiLagObject)))
+            table.insert(lagConnections, __XenoMMV.__XenoTrackConn(container.DescendantAdded:Connect(__XenoMMV.optimizeAntiLagObject)))
             for _, instance in ipairs(container:GetDescendants()) do
                 __XenoMMV.optimizeAntiLagObject(instance)
             end
@@ -1632,8 +1720,7 @@ end
 __XenoMMV.refreshCoinAreas = function()
     if tbl1.RemoveCoins then
         if not coinContainerConnection then
-            coinContainerConnection = __XenoMMV.__FruitllyTrackConn(Workspace.DescendantAdded:Connect(function(instance)
-                -- LAGFIX: check only the new instance, never rescan the whole map
+            coinContainerConnection = __XenoMMV.__XenoTrackConn(Workspace.DescendantAdded:Connect(function(instance)
                 if tbl1.RemoveCoins and __XenoMMV.isCoinContainerName(instance) then
                     task.defer(function()
                         if tbl1.RemoveCoins and instance:IsDescendantOf(Workspace) then
@@ -1683,7 +1770,7 @@ __XenoMMV.func25 = function(page, order, action)
         waiting = true
         bind.Text = "Press a key"
     end)
-    __XenoMMV.__FruitllyTrackConn(UserInputService.InputBegan:Connect(function(input)
+    __XenoMMV.__XenoTrackConn(UserInputService.InputBegan:Connect(function(input)
         if waiting and input.UserInputType == Enum.UserInputType.Keyboard then
             waiting = false
             tbl1.Hotkeys[action] = input.KeyCode
@@ -1716,8 +1803,8 @@ __XenoMMV.func26 = function(page, order, text, callback, danger)
 end
 
 do
-    local previousKill = getgenv().__FruitllySessionKill
-    getgenv().__FruitllySessionKill = function()
+    local previousKill = getgenv().__XenoSessionKill
+    getgenv().__XenoSessionKill = function()
         if previousKill then previousKill() end
         __XenoMMV.restoreSnapshot(performanceSnapshots.particles)
         __XenoMMV.restoreSnapshot(performanceSnapshots.antiLag)
@@ -1862,14 +1949,14 @@ __XenoMMV.func27 = function(arg1, arg2, text)
         local selected = userId and Players:GetPlayerByUserId(userId)
         textLabel1.Text = selected and selected.Name or ""
     end)
-    __XenoMMV.__FruitllyTrackConn(
+    __XenoMMV.__XenoTrackConn(
         Players.PlayerAdded:Connect(function()
             if scrollingFrame.Visible then
                 func2()
             end
         end)
     )
-    __XenoMMV.__FruitllyTrackConn(
+    __XenoMMV.__XenoTrackConn(
         Players.PlayerRemoving:Connect(function(player)
             if tbl1.SelectedPlayerUserId == player.UserId then
                 func1("SelectedPlayerUserId", nil)
@@ -2002,7 +2089,7 @@ __XenoMMV.__XenoKnifeWallBlocked = function(origin, destination)
 end
 
 local motion = setmetatable({}, {__mode = "k"})
-__XenoMMV.__FruitllyTrackConn(RunService.Heartbeat:Connect(function(delta)
+__XenoMMV.__XenoTrackConn(RunService.Heartbeat:Connect(function(delta)
     Lib.frameTime += (math.min(delta, 0.2) - Lib.frameTime) * 0.1
     local now = os.clock()
     for _, player in ipairs(Players:GetPlayers()) do
@@ -2188,10 +2275,10 @@ end
 
 local __XenoGetKnifeAimPoint
 
-if WeaponService and not _G.__FruitllyWeaponServicePatched then
-    _G.__FruitllyOrigGMTCF = _G.__FruitllyOrigGMTCF or WeaponService.GetMouseTargetCFrame
-    _G.__FruitllyOrigGTP = _G.__FruitllyOrigGTP or WeaponService.GetTargetPosition
-    _G.__FruitllyWeaponServicePatched = true
+if WeaponService and not _G.__XenoWeaponServicePatched then
+    _G.__XenoOrigGMTCF = _G.__XenoOrigGMTCF or WeaponService.GetMouseTargetCFrame
+    _G.__XenoOrigGTP = _G.__XenoOrigGTP or WeaponService.GetTargetPosition
+    _G.__XenoWeaponServicePatched = true
 
     local function __XenoGetAimOverride()
         if tbl1.KnifeSilentAim and __XenoMMV.func11() == "Murderer" and __XenoGetKnifeAimPoint then
@@ -2211,22 +2298,31 @@ if WeaponService and not _G.__FruitllyWeaponServicePatched then
     function WeaponService.GetMouseTargetCFrame(arg1, ...)
         local override = __XenoGetAimOverride()
         if override then return override end
-        return _G.__FruitllyOrigGMTCF(arg1, ...)
+        return _G.__XenoOrigGMTCF(arg1, ...)
     end
 
     function WeaponService.GetTargetPosition(arg1, arg2, arg3, ...)
         local override = __XenoGetAimOverride()
         if override then return override end
-        return _G.__FruitllyOrigGTP(arg1, arg2, arg3, ...)
+        return _G.__XenoOrigGTP(arg1, arg2, arg3, ...)
     end
 end
 
-__XenoMMV.func32 = function(arg1, forceExplicitTarget)
+__XenoMMV.func32 = function(arg1, forceExplicitTarget, noAutoEquip)
     if not arg1 or not __XenoMMV.func5(arg1) then
         return false, "no target"
     end
 
-    local v1 = __XenoMMV.func30()
+    local v1
+    if noAutoEquip then
+        local equipped
+        v1, equipped = __XenoMMV.func29()
+        if not v1 or not equipped then
+            return false, "equip your gun first"
+        end
+    else
+        v1 = __XenoMMV.func30()
+    end
 
     if not v1 then
         return false, "no gun"
@@ -2332,7 +2428,7 @@ do
         local ok, tagged = pcall(function() return tool:HasTag("Weapon_Gun") end)
         if not (ok and tagged) and tool.Name ~= "Gun" then return end
         watched[tool] = true
-        __XenoMMV.__FruitllyTrackConn(tool.Activated:Connect(function()
+        __XenoMMV.__XenoTrackConn(tool.Activated:Connect(function()
             if not tbl1.SilentAim or os.clock() - lastNotice < 0.6 then return end
             local _, reason = __XenoMMV.silentAimPoint()
             if reason then
@@ -2344,9 +2440,9 @@ do
     local function watchCharacter(character)
         if not character then return end
         for _, child in ipairs(character:GetChildren()) do watch(child) end
-        __XenoMMV.__FruitllyTrackConn(character.ChildAdded:Connect(watch))
+        __XenoMMV.__XenoTrackConn(character.ChildAdded:Connect(watch))
     end
-    __XenoMMV.__FruitllyTrackConn(LocalPlayer.CharacterAdded:Connect(watchCharacter))
+    __XenoMMV.__XenoTrackConn(LocalPlayer.CharacterAdded:Connect(watchCharacter))
     watchCharacter(LocalPlayer.Character)
 end
 
@@ -2373,7 +2469,7 @@ __XenoMMV.func33 = function()
     return v31
 end
 
-__XenoMMV.__FruitllyGrabGun = function(arg1)
+__XenoMMV.__XenoGrabGun = function(arg1)
     if not __XenoMMV.func7() then
         if arg1 then
             arg1(false, "lobby - wait for round")
@@ -2831,7 +2927,7 @@ __XenoMMV.func35 = function(arg1)
     return true
 end
 
-__XenoMMV.__FruitllyKillAll = function()
+__XenoMMV.__XenoKillAll = function()
     if not __XenoMMV.func7() then
         __XenoMMV.func17("KILL ALL", "Lobby - wait for round", "warn")
         return
@@ -2874,7 +2970,7 @@ __XenoMMV.func22(v14, 2, "Anti-AFK", "AntiAFK")
 local sheriff = __XenoMMV.func20("SHERIFF")
 __XenoMMV.func19(sheriff, 1, "Gun")
 __XenoMMV.func26(sheriff, 1, "Grab Gun", function()
-    __XenoMMV.__FruitllyGrabGun(function(got, how)
+    __XenoMMV.__XenoGrabGun(function(got, how)
         __XenoMMV.func17("Grab Gun", got and ("Got gun (" .. (how or "?") .. ")") or how or "Failed", got and "info" or "warn")
     end)
 end)
@@ -2890,7 +2986,7 @@ __XenoMMV.func22(sheriff, 7, "Protect Innocents", "GunAimProtect")
 
 local murder = __XenoMMV.func20("MURDER")
 __XenoMMV.func19(murder, 1, "Knife")
-__XenoMMV.func26(murder, 1, "Kill All (Murderer)", __XenoMMV.__FruitllyKillAll, true)
+__XenoMMV.func26(murder, 1, "Kill All (Murderer)", __XenoMMV.__XenoKillAll, true)
 __XenoMMV.func22(murder, 2, "Knife Aura", "KnifeAura", {key = "KnifeRadius", min = 0, max = 100})
 __XenoMMV.func22(murder, 3, "Show Knife Aura", "ShowKnifeAura")
 __XenoMMV.func19(murder, 2, "Knife Aim")
@@ -2908,12 +3004,13 @@ __XenoMMV.func22(aim, 1, "Camlock", "Camlock")
 
 local v17 = __XenoMMV.func20("VISUALS")
 __XenoMMV.func19(v17, 1, "ESP")
-__XenoMMV.func22(v17, 1, "ESP Innocent", "ESPInnocent")
-__XenoMMV.func22(v17, 2, "ESP Murder", "ESPMurderer")
-__XenoMMV.func22(v17, 3, "ESP Sheriff", "ESPSheriff")
-__XenoMMV.func22(v17, 4, "Show Names", "ESPNames")
-__XenoMMV.func22(v17, 5, "Show Distance", "ESPDistance")
-__XenoMMV.func22(v17, 6, "Show Dropped Gun", "GunESP")
+__XenoMMV.func22(v17, 1, "Show Role Instantly", "ShowRoleInstantly")
+__XenoMMV.func22(v17, 2, "Esp Innocent", "ESPInnocent")
+__XenoMMV.func22(v17, 3, "Esp Murder", "ESPMurderer")
+__XenoMMV.func22(v17, 4, "Esp Sheriff", "ESPSheriff")
+__XenoMMV.func22(v17, 5, "Show Names", "ESPNames")
+__XenoMMV.func22(v17, 6, "Show Distance", "ESPDistance")
+__XenoMMV.func22(v17, 7, "Show Dropped Gun", "GunESP")
 
 local v20 = __XenoMMV.func20("LOCAL")
 __XenoMMV.func19(v20, 1, "Movement")
@@ -2965,20 +3062,20 @@ if not v4 then
 end
 
 __XenoMMV.func18("MAIN")
-_G.__FruitllyKillAll = __XenoMMV.__FruitllyKillAll
-_G.__FruitllyGrabGun = __XenoMMV.__FruitllyGrabGun
+_G.__XenoKillAll = __XenoMMV.__XenoKillAll
+_G.__XenoGrabGun = __XenoMMV.__XenoGrabGun
 
-function _G.__FruitllyCachedGunDrop()
+function _G.__XenoCachedGunDrop()
     return v31
 end
 
-function _G.__FruitllySetCachedGunDrop(arg1)
+function _G.__XenoSetCachedGunDrop(arg1)
     v31 = arg1
 end
 
-_G.__FruitllyTrackConn = __XenoMMV.__FruitllyTrackConn
-_G.__FruitllyUIScale = num
-local __FruitllyTrackConn1 = _G.__FruitllyTrackConn
+_G.__XenoTrackConn = __XenoMMV.__XenoTrackConn
+_G.__XenoUIScale = num
+local __XenoTrackConn1 = _G.__XenoTrackConn
 local tbl13 = {}
 
 __XenoMMV.setPos = function(key, button, x, y)
@@ -3061,7 +3158,7 @@ local BombJumpState = {
 __XenoMMV.__XenoBombTrack = function(connection)
     if connection then
         table.insert(BombJumpState.connections, connection)
-        __FruitllyTrackConn1(connection)
+        __XenoTrackConn1(connection)
     end
     return connection
 end
@@ -3563,9 +3660,9 @@ __XenoMMV.func36 = function(arg1)
         elseif arg1 == "BombJump" then
             if __XenoBombJumpTrigger then __XenoBombJumpTrigger() end
         elseif arg1 == "KillAll" then
-            if _G.__FruitllyKillAll then _G.__FruitllyKillAll() end
+            if _G.__XenoKillAll then _G.__XenoKillAll() end
         elseif arg1 == "GrabGun" then
-            if _G.__FruitllyGrabGun then _G.__FruitllyGrabGun(grabbed) end
+            if _G.__XenoGrabGun then _G.__XenoGrabGun(grabbed) end
         end
     end
 
@@ -3712,7 +3809,7 @@ end, function()
     end
 end)
 
-__FruitllyTrackConn1(xenoHubMMVUtility:GetPropertyChangedSignal("Enabled"):Connect(function()
+__XenoTrackConn1(xenoHubMMVUtility:GetPropertyChangedSignal("Enabled"):Connect(function()
     v25.Visible = not xenoHubMMVUtility.Enabled
     for _, button in pairs(tbl13) do
         button.Visible = not xenoHubMMVUtility.Enabled
@@ -3816,11 +3913,11 @@ function _G.__OpenFloatingManager()
     list.CanvasSize = UDim2.new(0, 0, 0, #order * 98)
 end
 
-getgenv().__FruitllyFPDH = getgenv().__FruitllyFPDH or Workspace.FallenPartsDestroyHeight
-getgenv().__FruitllyOldPos = nil
+getgenv().__XenoFPDH = getgenv().__XenoFPDH or Workspace.FallenPartsDestroyHeight
+getgenv().__XenoOldPos = nil
 local tbl17 = {}
 
-__XenoMMV.__FruitllySkidFling = function(player, arg2)
+__XenoMMV.__XenoSkidFling = function(player, arg2)
     local Character = LocalPlayer.Character
     local v1 = Character and Character:FindFirstChildOfClass("Humanoid")
     local v2 = v1 and v1.RootPart
@@ -3841,7 +3938,7 @@ __XenoMMV.__FruitllySkidFling = function(player, arg2)
     end
 
     if v2.Velocity.Magnitude < 50 then
-        getgenv().__FruitllyOldPos = v2.CFrame
+        getgenv().__XenoOldPos = v2.CFrame
     end
 
     if Humanoid and Humanoid.Sit then
@@ -3954,14 +4051,14 @@ __XenoMMV.__FruitllySkidFling = function(player, arg2)
     v1:SetStateEnabled(Enum.HumanoidStateType.Seated, true)
     Workspace.CurrentCamera.CameraSubject = v1
 
-    if getgenv().__FruitllyOldPos then
+    if getgenv().__XenoOldPos then
         local num = 0
 
         repeat
             num = num + 1
-            v2.CFrame = getgenv().__FruitllyOldPos * CFrame.new(0, 0.5, 0)
+            v2.CFrame = getgenv().__XenoOldPos * CFrame.new(0, 0.5, 0)
             pcall(function()
-                Character:SetPrimaryPartCFrame(getgenv().__FruitllyOldPos * CFrame.new(0, 0.5, 0))
+                Character:SetPrimaryPartCFrame(getgenv().__XenoOldPos * CFrame.new(0, 0.5, 0))
             end)
             v1:ChangeState("GettingUp")
 
@@ -3973,10 +4070,10 @@ __XenoMMV.__FruitllySkidFling = function(player, arg2)
             end
 
             task.wait()
-        until (v2.Position - getgenv().__FruitllyOldPos.p).Magnitude < 25 or num > 100
+        until (v2.Position - getgenv().__XenoOldPos.p).Magnitude < 25 or num > 100
 
     end
-    Workspace.FallenPartsDestroyHeight = getgenv().__FruitllyFPDH
+    Workspace.FallenPartsDestroyHeight = getgenv().__XenoFPDH
 end
 
 local flingBusy = false
@@ -3991,7 +4088,7 @@ __XenoMMV.func42 = function(arg1, arg2)
             local v1 = arg2()
             if not flingBusy and v1 and v1 ~= LocalPlayer and __XenoMMV.func5(v1) then
                 flingBusy = true
-                pcall(__XenoMMV.__FruitllySkidFling, v1, arg1)
+                pcall(__XenoMMV.__XenoSkidFling, v1, arg1)
                 flingBusy = false
                 task.wait(0.1)
             else
@@ -4056,8 +4153,8 @@ func(
         end
     end
 )
-_G.__FruitllySkidFling = __XenoMMV.__FruitllySkidFling
-_G.__FruitllyFlingActive = tbl17
+_G.__XenoSkidFling = __XenoMMV.__XenoSkidFling
+_G.__XenoFlingActive = tbl17
 local v33
 local v34
 local v35
@@ -4090,7 +4187,7 @@ __XenoMMV.func44 = function(character)
     end
 
     if Humanoid then
-        v34 = __FruitllyTrackConn1(
+        v34 = __XenoTrackConn1(
             Humanoid:GetPropertyChangedSignal("Sit")
                 :Connect(function()
                     if not tbl1.AntiFling then
@@ -4145,8 +4242,8 @@ func(
                 __XenoMMV.func44(LocalPlayer.Character)
             end
 
-            v35 = __FruitllyTrackConn1(LocalPlayer.CharacterAdded:Connect(__XenoMMV.func44))
-            v33 = __FruitllyTrackConn1(
+            v35 = __XenoTrackConn1(LocalPlayer.CharacterAdded:Connect(__XenoMMV.func44))
+            v33 = __XenoTrackConn1(
                 RunService.Heartbeat:Connect(function(deltaTime)
                     if not tbl1.AntiFling then
                         return
@@ -4201,7 +4298,7 @@ func(
         if arg1 then
             __XenoMMV.func17("KNIFE AURA", "Enabled — radius " .. tbl1.KnifeRadius, "info")
             local num = 0
-            v36 = __FruitllyTrackConn1(
+            v36 = __XenoTrackConn1(
                 RunService.Heartbeat:Connect(function(deltaTime)
                     if not tbl1.KnifeAura then
                         return
@@ -4242,12 +4339,12 @@ do
     local function removeRing()
         if ring then ring:Destroy() ring = nil end
     end
-    local previousKill = getgenv().__FruitllySessionKill
-    getgenv().__FruitllySessionKill = function()
+    local previousKill = getgenv().__XenoSessionKill
+    getgenv().__XenoSessionKill = function()
         if previousKill then previousKill() end
         removeRing()
     end
-    __XenoMMV.__FruitllyTrackConn(RunService.Heartbeat:Connect(function(delta)
+    __XenoMMV.__XenoTrackConn(RunService.Heartbeat:Connect(function(delta)
         elapsed += delta
         if elapsed < 0.1 then return end
         elapsed = 0
@@ -4286,7 +4383,7 @@ func(
         end
         if arg1 then
             __XenoMMV.func17("ANTI-AFK", "Enabled", "info")
-            v38 = __FruitllyTrackConn1(
+            v38 = __XenoTrackConn1(
                 LocalPlayer.Idled:Connect(function()
                     pcall(function()
                         VirtualUser:CaptureController()
@@ -4397,7 +4494,7 @@ func(
         if arg1 then
             __XenoMMV.func17("AUTO GRAB", "Enabled", "info")
 
-            v39 = __FruitllyTrackConn1(
+            v39 = __XenoTrackConn1(
                 Workspace.DescendantAdded:Connect(function(descendant)
                     __XenoMMV.registerForgeAutoGrabTarget(descendant)
                 end)
@@ -4436,7 +4533,7 @@ func(
         if arg1 then
             __XenoMMV.func17("AUTO SHOOT", "Enabled", "info")
             local num = 0
-            v40 = __FruitllyTrackConn1(
+            v40 = __XenoTrackConn1(
                 RunService.Heartbeat:Connect(function()
                     if not tbl1.AutoShoot then
                         return
@@ -4459,7 +4556,7 @@ func(
                     end
 
                     num = tick()
-                    if not __XenoMMV.func32(v2) then
+                    if not __XenoMMV.func32(v2, false, true) then
                         num = tick() - 0.45
                     end
                 end)
@@ -4541,7 +4638,7 @@ func(
             local v3
             local v2 = tick()
             local v4
-            v41 = __FruitllyTrackConn1(
+            v41 = __XenoTrackConn1(
                 RunService.RenderStepped:Connect(function(deltaTime)
                     if not tbl1.Camlock then
                         return
@@ -4818,14 +4915,14 @@ __XenoMMV.func52 = function()
         end
     end
     if tbl1.GunESP then
-        if v43 and (not v43.part.Parent or v43.part ~= _G.__FruitllyCachedGunDrop()) then
+        if v43 and (not v43.part.Parent or v43.part ~= _G.__XenoCachedGunDrop()) then
             __XenoMMV.func50()
         end
 
-        local v5 = _G.__FruitllyCachedGunDrop()
+        local v5 = _G.__XenoCachedGunDrop()
 
         if v5 and not v5.Parent then
-            _G.__FruitllySetCachedGunDrop(nil)
+            _G.__XenoSetCachedGunDrop(nil)
             v5 = nil
         end
 
@@ -4838,7 +4935,7 @@ __XenoMMV.func52 = function()
 end
 
 local num3 = 0
-__FruitllyTrackConn1(
+__XenoTrackConn1(
     RunService.Heartbeat:Connect(function(deltaTime)
         num3 = num3 + deltaTime
 
@@ -4855,14 +4952,14 @@ __FruitllyTrackConn1(
         __XenoMMV.func52()
     end)
 )
-__FruitllyTrackConn1(
+__XenoTrackConn1(
     Workspace.DescendantAdded:Connect(function(descendant)
         if descendant:IsA("BasePart") and descendant.Name == "GunDrop" then
-            _G.__FruitllySetCachedGunDrop(descendant)
+            _G.__XenoSetCachedGunDrop(descendant)
         end
     end)
 )
-for _, option in ipairs({{"ESPInnocent", "ESP Innocent"}, {"ESPMurderer", "ESP Murder"}, {"ESPSheriff", "ESP Sheriff"}}) do
+for _, option in ipairs({{"ESPInnocent", "Esp Innocent"}, {"ESPMurderer", "Esp Murder"}, {"ESPSheriff", "Esp Sheriff"}}) do
     func(option[1], function(enabled)
         tbl1.ESP = tbl1.ESPInnocent or tbl1.ESPMurderer or tbl1.ESPSheriff
         __XenoMMV.func49()
@@ -4875,12 +4972,12 @@ func(
         if not arg1 then
             __XenoMMV.func50()
         end
-        __XenoMMV.func17("GUN ESP", arg1 and "Enabled" or "Disabled", "info")
+        __XenoMMV.func17("GUN Esp", arg1 and "Enabled" or "Disabled", "info")
     end
 )
-__FruitllyTrackConn1(
+__XenoTrackConn1(
     Players.PlayerAdded:Connect(function(player)
-        __FruitllyTrackConn1(
+        __XenoTrackConn1(
             player.CharacterAdded:Connect(function()
                 if tbl1.ESP then
                     __XenoMMV.func48(player)
@@ -4889,7 +4986,7 @@ __FruitllyTrackConn1(
         )
     end)
 )
-__FruitllyTrackConn1(
+__XenoTrackConn1(
     Players.PlayerRemoving:Connect(function(player)
         __XenoMMV.func46(player)
     end)
@@ -4897,7 +4994,7 @@ __FruitllyTrackConn1(
 
 for _, player in ipairs(Players:GetPlayers()) do
     if player ~= LocalPlayer then
-        __FruitllyTrackConn1(
+        __XenoTrackConn1(
             player.CharacterAdded:Connect(function()
                 if tbl1.ESP then
                     __XenoMMV.func48(player)
@@ -4914,7 +5011,7 @@ if v26 then
     v26:Move(Vector3.zero, false)
 end
 
-__FruitllyTrackConn1(
+__XenoTrackConn1(
     UserInputService.JumpRequest:Connect(function()
         if tbl1.InfiniteJump then
             local v1 = __XenoMMV.func4(LocalPlayer)
@@ -4936,7 +5033,7 @@ func(
         local originals = noclipOriginals
         if arg1 then
             __XenoMMV.func17("NOCLIP", "Enabled", "info")
-            v45 = __FruitllyTrackConn1(
+            v45 = __XenoTrackConn1(
                 RunService.Stepped:Connect(function()
                     if not tbl1.Noclip then
                         return
@@ -4977,7 +5074,7 @@ func(
         end
         if arg1 then
             local num = 0
-            v46 = __FruitllyTrackConn1(
+            v46 = __XenoTrackConn1(
                 RunService.Heartbeat:Connect(function(deltaTime)
                     if not tbl1.AutoWalkSpeed then
                         return
@@ -5014,7 +5111,7 @@ func(
         end
         if arg1 then
             local num = 0
-            v47 = __FruitllyTrackConn1(
+            v47 = __XenoTrackConn1(
                 RunService.Heartbeat:Connect(function(deltaTime)
                     if not tbl1.AutoJumpPower then
                         return
@@ -5042,7 +5139,7 @@ func(
         end
     end
 )
-__FruitllyTrackConn1(
+__XenoTrackConn1(
     UserInputService.InputBegan:Connect(function(input, gameProcessed)
         if gameProcessed or os.clock() - lastRebindAt < 0.1 then
             return
@@ -5057,8 +5154,8 @@ __FruitllyTrackConn1(
         elseif KeyCode == tbl1.Hotkeys.ShootMurderer then
             __XenoMMV.__XenoHubShootMurderer()
         elseif KeyCode == tbl1.Hotkeys.KillAll then
-            if _G.__FruitllyKillAll then
-                _G.__FruitllyKillAll()
+            if _G.__XenoKillAll then
+                _G.__XenoKillAll()
             end
         elseif KeyCode == tbl1.Hotkeys.AutoWalkSpeed then
             func1("AutoWalkSpeed", not tbl1.AutoWalkSpeed)
@@ -5106,7 +5203,6 @@ task.spawn(function()
     end
 end)
 
--- LAGFIX: release data from old rounds every 20s
 task.spawn(function()
     local function compact(list)
         for index = #list, 1, -1 do
