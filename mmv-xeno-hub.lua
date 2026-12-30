@@ -1224,10 +1224,14 @@ roleInstantLabel.Visible = false
 roleInstantLabel.ZIndex = 100
 
 task.spawn(function()
+    local lastDisplayedRole = nil
+    local hideRoleAt = 0
     while flag and roleInstantLabel.Parent do
         if tbl1.ShowRoleInstantly then
             local role = __XenoMMV.detectLocalRoleInstantly()
-            if role then
+            if role and role ~= lastDisplayedRole then
+                lastDisplayedRole = role
+                hideRoleAt = os.clock() + 5
                 roleInstantLabel.Text = string.upper(role)
                 if role == "Murderer" then
                     roleInstantLabel.TextColor3 = tbl7.red
@@ -1237,11 +1241,19 @@ task.spawn(function()
                     roleInstantLabel.TextColor3 = tbl7.green
                 end
                 roleInstantLabel.Visible = true
-            else
+            elseif not role then
+                lastDisplayedRole = nil
+            end
+            if hideRoleAt > 0 and os.clock() >= hideRoleAt then
                 roleInstantLabel.Visible = false
+                roleInstantLabel.Text = ""
+                hideRoleAt = 0
             end
         else
             roleInstantLabel.Visible = false
+            roleInstantLabel.Text = ""
+            lastDisplayedRole = nil
+            hideRoleAt = 0
         end
         task.wait(0.2)
     end
