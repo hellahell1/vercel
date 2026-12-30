@@ -1223,65 +1223,35 @@ roleInstantLabel.TextYAlignment = Enum.TextYAlignment.Center
 roleInstantLabel.Visible = false
 roleInstantLabel.ZIndex = 100
 
-__XenoMMV.victoryTextCache = {at = 0, value = false}
-__XenoMMV.isVictoryVisible = function()
-    local cache = __XenoMMV.victoryTextCache
-    local now = os.clock()
-    if now - cache.at < 0.4 then return cache.value end
-    cache.at = now
-    cache.value = false
-    local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-    if not playerGui then return false end
-    for _, item in ipairs(playerGui:GetDescendants()) do
-        if (item:IsA("TextLabel") or item:IsA("TextButton") or item:IsA("TextBox")) and item.Visible then
-            if string.find(string.lower(item.Text or ""), "victory", 1, true) then
-                local visible = true
-                local parent = item.Parent
-                while parent and parent ~= playerGui do
-                    if parent:IsA("GuiObject") and not parent.Visible then
-                        visible = false
-                        break
-                    end
-                    if parent:IsA("ScreenGui") and not parent.Enabled then
-                        visible = false
-                        break
-                    end
-                    parent = parent.Parent
-                end
-                if visible then
-                    cache.value = true
-                    break
-                end
-            end
-        end
-    end
-    return cache.value
-end
-
 task.spawn(function()
     local lastDisplayedRole = nil
     local hideRoleAt = 0
     while flag and roleInstantLabel.Parent do
-        if tbl1.ShowRoleInstantly and not __XenoMMV.isVictoryVisible() then
+        if tbl1.ShowRoleInstantly then
             local role = __XenoMMV.detectLocalRoleInstantly()
-            if role and role ~= lastDisplayedRole then
-                lastDisplayedRole = role
-                hideRoleAt = os.clock() + 5
-                roleInstantLabel.Text = string.upper(role)
-                if role == "Murderer" then
-                    roleInstantLabel.TextColor3 = tbl7.red
-                elseif role == "Sheriff" then
-                    roleInstantLabel.TextColor3 = Color3.fromRGB(65, 145, 255)
-                else
-                    roleInstantLabel.TextColor3 = tbl7.green
+            if role == "Murderer" or role == "Sheriff" or role == "Innocent" then
+                if role ~= lastDisplayedRole then
+                    lastDisplayedRole = role
+                    hideRoleAt = os.clock() + 5
+                    roleInstantLabel.Text = string.upper(role)
+                    if role == "Murderer" then
+                        roleInstantLabel.TextColor3 = tbl7.red
+                    elseif role == "Sheriff" then
+                        roleInstantLabel.TextColor3 = Color3.fromRGB(65, 145, 255)
+                    else
+                        roleInstantLabel.TextColor3 = tbl7.green
+                    end
+                    roleInstantLabel.Visible = true
                 end
-                roleInstantLabel.Visible = true
-            elseif not role then
-                lastDisplayedRole = nil
-            end
-            if hideRoleAt > 0 and os.clock() >= hideRoleAt then
+                if hideRoleAt > 0 and os.clock() >= hideRoleAt then
+                    roleInstantLabel.Visible = false
+                    roleInstantLabel.Text = ""
+                    hideRoleAt = 0
+                end
+            else
                 roleInstantLabel.Visible = false
                 roleInstantLabel.Text = ""
+                lastDisplayedRole = nil
                 hideRoleAt = 0
             end
         else
