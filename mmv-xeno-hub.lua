@@ -1361,9 +1361,13 @@ v11.Size = UDim2.new(0, 108, 1, -60)
 v11.Position = UDim2.new(0, 10, 0, 50)
 v11.BackgroundTransparency = 1
 v11.BorderSizePixel = 0
-v11.ScrollBarThickness = 0
-v11.ScrollingEnabled = false
+v11.ScrollBarThickness = 3
+v11.ScrollBarImageColor3 = tbl7.pink
+v11.ScrollingEnabled = true
+v11.ScrollingDirection = Enum.ScrollingDirection.Y
+v11.AutomaticCanvasSize = Enum.AutomaticSize.Y
 v11.CanvasSize = UDim2.new()
+v11.Active = true
 local railLayout = Instance.new("UIListLayout", v11)
 railLayout.Padding = UDim.new(0, 4)
 railLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -1374,6 +1378,12 @@ local tbl10 = {"MAIN", "SHERIFF", "MURDER", "AIM", "VISUALS", "LOCAL", "ANIMATIO
 local tbl11 = {}
 local v30
 local tbl12 = {}
+local function updateRailPill()
+    local selectedTab = tbl12[v30]
+    if not selectedTab or not selectedTab.Parent then return end
+    local offsetY = selectedTab.AbsolutePosition.Y - v8.AbsolutePosition.Y
+    pill.Position = UDim2.new(0, 10, 0, offsetY)
+end
 
 __XenoMMV.func18 = function(name)
     local changed = v30 ~= name
@@ -1385,14 +1395,21 @@ __XenoMMV.func18 = function(name)
             Lib.animate(page, 0.28, Enum.EasingStyle.Quint, {Position = UDim2.new()})
         end
     end
-    for index, key in ipairs(tbl10) do
+    for _, key in ipairs(tbl10) do
         local active = key == name
         if active then
-            Lib.animate(pill, 0.3, Enum.EasingStyle.Quint, {Position = UDim2.new(0, 10, 0, 50 + (index - 1) * 38)})
+            updateRailPill()
         end
         __XenoMMV.func14(tbl12[key], {TextColor3 = active and Color3.new(1, 1, 1) or tbl7.dim}, 0.2)
     end
 end
+
+v11:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+    if v30 then updateRailPill() end
+end)
+v11:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+    if v30 then updateRailPill() end
+end)
 
 for i, name in ipairs(tbl10) do
     local shown = name:sub(1, 1) .. name:sub(2):lower()
@@ -3803,15 +3820,19 @@ end
 function AnimationFeature.search(state, kind, query)
 	local environment = state.context.environment
 	local params = environment.CatalogSearchParams.new()
+	query = tostring(query or "")
 	if query ~= "" then params.SearchKeyword = query end
 	if kind == "emote" then params.AssetTypes = {environment.Enum.AvatarAssetType.EmoteAnimation}
 	else params.BundleTypes = {environment.Enum.BundleType.Animations} end
 	pcall(function() params.SortType = environment.Enum.CatalogSortType.MostFavorited end)
 	local pages = state.context.avatar:SearchCatalog(params)
 	local result = {}
-	for _ = 1, 4 do
-		for _, item in pages:GetCurrentPage() do table.insert(result, {code = tostring(item.Id), label = item.Name or tostring(item.Id)}) end
-		if pages.IsFinished then break end
+	for _ = 1, 5 do
+		for _, item in pages:GetCurrentPage() do
+			table.insert(result, {code = tostring(item.Id), label = item.Name or tostring(item.Id)})
+			if #result >= 150 then break end
+		end
+		if #result >= 150 or pages.IsFinished then break end
 		pages:AdvanceToNextPageAsync()
 	end
 	return result
@@ -3968,12 +3989,13 @@ local refreshAnimationFavorites
 local function createAnimationCatalog(kind, cardOrder, title)
     __XenoMMV.func19(animationPage, cardOrder, title)
     local searchRow = animationRow(1, 42)
-    local queryBox = animationTextBox(searchRow, kind == "bundle" and "Search animation packs or enter ID" or "Search emotes or enter ID",
+    local queryBox = animationTextBox(searchRow, "Search animation packs or enter ID",
         UDim2.new(0, 12, 0, 5), UDim2.new(1, -24, 0, 32))
     local statusRow = animationRow(2, 24)
-    local status = label(statusRow, "No selection", UDim2.new(1, -16, 1, 0), UDim2.new(0, 10, 0, 0), 11, tbl7.dim)
+    local status = label(statusRow, "Loading 150 popular animation packs...", UDim2.new(1, -16, 1, 0), UDim2.new(0, 10, 0, 0), 11, tbl7.dim)
     local actionRow = animationRow(3, 42)
-    local resultsRow = animationRow(4, 126)
+    local filterRow = animationRow(4, 36)
+    local resultsRow = animationRow(5, 126)
     local results = Instance.new("ScrollingFrame")
     results.Size = UDim2.new(1, -24, 1, -8)
     results.Position = UDim2.new(0, 12, 0, 4)
@@ -3996,6 +4018,8 @@ local function createAnimationCatalog(kind, cardOrder, title)
     listPadding.PaddingRight = UDim.new(0, 4)
     local selected, names, serial = nil, {}, 0
     local itemButtons = {}
+    local allFound = {}
+    local showFavorites = false
     local function updateSelection()
         for id, item in pairs(itemButtons) do
             item.BackgroundColor3 = id == selected and tbl7.pink or tbl7.slot
@@ -4010,11 +4034,30 @@ local function createAnimationCatalog(kind, cardOrder, title)
         selected = nil
     end
     local function populate(found)
+        allFound = found or {}
         clearResults()
         names = {}
-        for index, entry in ipairs(found or {}) do
+        local visible = {}
+        if showFavorites then
+            for id, entry in pairs(AnimationState.config.favorites) do
+                local kind = type(entry) == "table" and entry.kind or "bundle"
+                if kind == "bundle" then
+                    local key = tostring(id)
+                    local name = type(entry) == "table" and tostring(entry.name or key) or key
+                    names[key] = name
+                    table.insert(visible, {code = key, label = name})
+                end
+            end
+            table.sort(visible, function(a, b) return tostring(a.label):lower() < tostring(b.label):lower() end)
+        else
+            for _, entry in ipairs(allFound) do
+                local id = tostring(entry.code)
+                names[id] = entry.label or ("ID " .. id)
+                table.insert(visible, entry)
+            end
+        end
+        for index, entry in ipairs(visible) do
             local id = tostring(entry.code)
-            names[id] = entry.label or ("ID " .. id)
             local item = button(results, tostring(entry.label or id) .. "  •  " .. id,
                 UDim2.new(1, -4, 0, 30), UDim2.new(), tbl7.slot)
             item.LayoutOrder = index
@@ -4030,13 +4073,21 @@ local function createAnimationCatalog(kind, cardOrder, title)
                 updateSelection()
             end)
         end
-        if #found == 0 then
-            local empty = label(results, "No results", UDim2.new(1, -8, 0, 28), UDim2.new(), 11, tbl7.faint)
+        if #visible == 0 then
+            local emptyText = showFavorites and "No saved animation packs in this list" or "No results"
+            local empty = label(results, emptyText, UDim2.new(1, -8, 0, 28), UDim2.new(), 11, tbl7.faint)
             empty.LayoutOrder = 1
         else
-            selected = tostring(found[1].code)
+            selected = tostring(visible[1].code)
         end
         updateSelection()
+        if showFavorites then
+            status.Text = tostring(#visible) .. " saved favorites shown"
+        elseif #allFound > 0 then
+            status.Text = tostring(#allFound) .. " animation packs loaded • select one"
+        else
+            status.Text = "No results found"
+        end
     end
     local function chosenId()
         if selected then return selected end
@@ -4046,19 +4097,19 @@ local function createAnimationCatalog(kind, cardOrder, title)
         serial += 1
         local current = serial
         local query = tostring(queryBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-        if query == "" then
+        if query == "" and kind ~= "bundle" then
             status.Text = "Enter a search term or ID"
             return
         end
         local direct = AnimationFeature.parseId(query)
-        if direct and (query:match("^%d+$") or query:find("bundles/", 1, true) or query:find("catalog/", 1, true)) then
+        if query ~= "" and direct and (query:match("^%d+$") or query:find("bundles/", 1, true) or query:find("catalog/", 1, true)) then
             selected = tostring(direct)
             names[selected] = "ID " .. selected
             updateSelection()
             status.Text = "ID ready: " .. selected
             return
         end
-        status.Text = "Searching..."
+        status.Text = query == "" and "Loading 150 popular animation packs..." or "Searching..."
         task.spawn(function()
             local ok, found = pcall(AnimationFeature.search, AnimationState, kind, query)
             if not AnimationState.alive or current ~= serial then return end
@@ -4067,30 +4118,19 @@ local function createAnimationCatalog(kind, cardOrder, title)
                 return
             end
             populate(found)
-            if #found > 0 then
-                status.Text = tostring(#found) .. " results • select one"
-            else
-                status.Text = "No results found"
-            end
         end)
     end
-    local searchButton = animationButton(actionRow, "Search", UDim2.new(0.25, -6, 0, 32), UDim2.new(0, 6, 0.5, -16), search)
-    local applyButton = animationButton(actionRow, "Apply", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.25, 2, 0.5, -16), function()
+    animationButton(actionRow, "Search", UDim2.new(0.25, -6, 0, 32), UDim2.new(0, 6, 0.5, -16), search)
+    animationButton(actionRow, "Apply", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.25, 2, 0.5, -16), function()
         local id = chosenId()
         if not id then status.Text = "Select an item or enter an ID"; return end
-        task.spawn(function()
-            if kind == "emote" then
-                AnimationState.applyEmote(id, names[tostring(id)])
-            else
-                AnimationState.applyBundle(id)
-            end
-        end)
+        task.spawn(function() AnimationState.applyBundle(id) end)
     end)
-    local copyButton = animationButton(actionRow, "Copy ID", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.5, 2, 0.5, -16), function()
+    animationButton(actionRow, "Copy ID", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.5, 2, 0.5, -16), function()
         local id = chosenId()
         if id then copyAnimationId(id) end
     end)
-    local favoriteButton = animationButton(actionRow, "Favorite", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.75, 2, 0.5, -16), function()
+    animationButton(actionRow, "Favorite", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.75, 2, 0.5, -16), function()
         local id = chosenId()
         if not id then return end
         id = tostring(id)
@@ -4099,14 +4139,30 @@ local function createAnimationCatalog(kind, cardOrder, title)
             favorites[id] = nil
             animationNotify("FAVORITES", "Removed " .. id, true)
         else
-            favorites[id] = {name = names[id] or (kind == "emote" and ("Emote " .. id) or ("Animation " .. id)), kind = kind}
+            favorites[id] = {name = names[id] or ("Animation " .. id), kind = "bundle"}
             animationNotify("FAVORITES", "Added " .. id, true)
         end
         AnimationFeature.save(AnimationState)
         if refreshAnimationFavorites then refreshAnimationFavorites() end
+        if #allFound > 0 then populate(allFound) end
     end)
+    local favoritesButton
+    favoritesButton = animationButton(filterRow, "Show Favorites", UDim2.new(1, -24, 0, 28), UDim2.new(0, 12, 0.5, -14), function()
+        showFavorites = not showFavorites
+        favoritesButton.Text = showFavorites and "Show All Animations" or "Show Favorites"
+        if showFavorites then
+            populate(allFound)
+        elseif #allFound > 0 then
+            populate(allFound)
+        else
+            status.Text = "Loading 150 popular animation packs..."
+            search()
+        end
+    end)
+    task.defer(search)
     return {query = queryBox, status = status, search = search, selected = function() return chosenId() end}
 end
+
 __XenoMMV.func19(animationPage, 1, "Animation Options")
 __XenoMMV.func23(animationPage, 1, "Animation Speed (%)", 10, 300, tbl1.AnimationSpeedPercent, "AnimationSpeedPercent")
 __XenoMMV.func22(animationPage, 2, "Auto-load on respawn", "AnimationAutoLoad")
@@ -4198,8 +4254,7 @@ func("AnimationEmoteHold", function(value)
     AnimationState.config.emoteHold = value == true
     AnimationFeature.save(AnimationState)
 end)
-createAnimationCatalog("emote", 5, "Emote Catalog")
-__XenoMMV.func19(animationPage, 6, "Favorites")
+__XenoMMV.func19(animationPage, 5, "Favorites")
 local favoritesRow = animationRow(1, 126)
 local favoritesList = Instance.new("ScrollingFrame")
 favoritesList.Size = UDim2.new(1, -24, 1, -8)
