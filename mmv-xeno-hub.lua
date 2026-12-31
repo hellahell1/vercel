@@ -2,6 +2,9 @@ local __XenoMMV = {}
 local CoreGui = game:GetService("CoreGui")
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
+if getgenv().__XenoAnimationsCleanup then
+    pcall(getgenv().__XenoAnimationsCleanup)
+end
 
 if getgenv().BombJumpCleanup then
     pcall(getgenv().BombJumpCleanup)
@@ -133,7 +136,11 @@ local tbl1 = {
     ESPMurderer = false,
     ESPSheriff = false,
     WalkSpeed = 16,
-    JumpPower = 50
+    JumpPower = 50,
+    AnimationSpeedPercent = 100,
+    EmoteSpeedPercent = 100,
+    AnimationAutoLoad = true,
+    AnimationEmoteHold = false
 }
 
 local HttpService = game:GetService("HttpService")
@@ -150,7 +157,8 @@ local configKeys = {
     "ShootWaitClear", 
     "KnifeRadius", "WalkSpeed", "JumpPower",
     "RemoveCoins", "AntiLag",
-    "Notifications", "Animations", "FloatingEnabled", "FloatingLocked"
+     "Notifications", "Animations", "AnimationSpeedPercent", "EmoteSpeedPercent",
+    "AnimationAutoLoad", "AnimationEmoteHold", "FloatingEnabled", "FloatingLocked"
 }
 
 __XenoMMV.loadConfig = function()
@@ -485,11 +493,12 @@ __XenoMMV.getFreshPlayerRole = function(player, roundData)
         or roundData[player.UserId]
         or roundData[tostring(player.UserId)]
     )
-    if playerData and playerData.Role then
+    if type(playerData) == "table" and playerData.Role ~= nil then
         local role = tostring(playerData.Role)
         if role == "Murderer" then return "Murderer" end
         if role == "Sheriff" or role == "Hero" then return "Sheriff" end
         if role == "Innocent" or role == "Survivor" or role == "Zombie" then return "Innocent" end
+        return nil
     end
     if __XenoMMV.func6(player, "Weapon_Knife") then return "Murderer" end
     if __XenoMMV.func6(player, "Weapon_Gun") then return "Sheriff" end
@@ -1223,7 +1232,7 @@ roleInstantLabel.TextYAlignment = Enum.TextYAlignment.Center
 roleInstantLabel.Visible = false
 roleInstantLabel.ZIndex = 100
 
-__XenoMMV.roleDisplayState = {lastRole = nil, roundActive = false, hideAt = 0, elapsed = 0}
+__XenoMMV.roleDisplayState = {lastRole = nil, confirmedRole = nil, roundActive = false, hideAt = 0, elapsed = 0}
 __XenoMMV.__XenoTrackConn(RunService.Heartbeat:Connect(function(deltaTime)
     local state = __XenoMMV.roleDisplayState
     state.elapsed += deltaTime
@@ -1236,6 +1245,7 @@ __XenoMMV.__XenoTrackConn(RunService.Heartbeat:Connect(function(deltaTime)
         roleInstantLabel.Visible = false
         roleInstantLabel.Text = ""
         state.lastRole = nil
+        state.confirmedRole = nil
         state.roundActive = false
         state.hideAt = 0
         return
@@ -1246,6 +1256,7 @@ __XenoMMV.__XenoTrackConn(RunService.Heartbeat:Connect(function(deltaTime)
         if state.roundActive then
             state.roundActive = false
             state.lastRole = nil
+            state.confirmedRole = nil
         end
         roleInstantLabel.Visible = false
         roleInstantLabel.Text = ""
@@ -1266,20 +1277,25 @@ __XenoMMV.__XenoTrackConn(RunService.Heartbeat:Connect(function(deltaTime)
         return
     end
 
-    local role = tostring(playerData.Role)
-    if role == "Hero" then
-        role = "Sheriff"
-    elseif role == "Survivor" or role == "Zombie" then
-        role = "Innocent"
+    local assignedRole = tostring(playerData.Role)
+    if assignedRole == "Hero" then
+        assignedRole = "Sheriff"
+    elseif assignedRole == "Survivor" or assignedRole == "Zombie" then
+        assignedRole = "Innocent"
     end
 
-    if role ~= "Murderer" and role ~= "Sheriff" and role ~= "Innocent" then
+    if assignedRole ~= "Murderer" and assignedRole ~= "Sheriff" and assignedRole ~= "Innocent" then
         roleInstantLabel.Visible = false
         roleInstantLabel.Text = ""
         state.lastRole = nil
         state.hideAt = 0
         return
     end
+
+    if state.confirmedRole == nil then
+        state.confirmedRole = assignedRole
+    end
+    local role = state.confirmedRole
 
     if role ~= state.lastRole then
         state.lastRole = role
@@ -1354,7 +1370,7 @@ railLayout.SortOrder = Enum.SortOrder.LayoutOrder
 local v12 = __XenoMMV.func12({Size = UDim2.new(1, -136, 1, -58), Position = UDim2.new(0, 128, 0, 50), BackgroundTransparency = 1})
 v12.Parent = v8
 
-local tbl10 = {"MAIN", "SHERIFF", "MURDER", "AIM", "VISUALS", "LOCAL", "SETTINGS"}
+local tbl10 = {"MAIN", "SHERIFF", "MURDER", "AIM", "VISUALS", "LOCAL", "ANIMATIONS", "SETTINGS"}
 local tbl11 = {}
 local v30
 local tbl12 = {}
@@ -3077,6 +3093,7 @@ __XenoMMV.func19(v20, 2, "Performance")
 __XenoMMV.func22(v20, 1, "Anti Lag", "AntiLag")
 __XenoMMV.func22(v20, 2, "Remove Coins", "RemoveCoins")
 
+local animationPage = __XenoMMV.func20("ANIMATIONS")
 local v21 = __XenoMMV.func20("SETTINGS")
 __XenoMMV.func19(v21, 1, "Interface")
 __XenoMMV.func22(v21, 1, "Auto Save Config", "AutoSave", {text = "Save", run = function()
@@ -3088,7 +3105,7 @@ __XenoMMV.func22(v21, 0, "Notify", "Notifications")
 func("Notifications", function(on)
     if not on then __XenoMMV.clearToasts() end
 end)
-__XenoMMV.func22(v21, 3, "Animations", "Animations")
+__XenoMMV.func22(v21, 3, "Interface Animations", "Animations")
 __XenoMMV.func22(v21, 4, "Click Sounds", "ClickSounds")
 
 __XenoMMV.func19(v21, 2, "Floating Buttons")
@@ -3114,6 +3131,1197 @@ if not v4 then
     for i1, v22 in ipairs(tbl4) do
         __XenoMMV.func25(v21, 14 + i1, v22)
     end
+end
+
+
+do
+local AnimationFeature = {}
+do
+
+local ANIMATION_SLOTS = {
+	idle = "IdleAnimation", walk = "WalkAnimation", run = "RunAnimation", jump = "JumpAnimation",
+	fall = "FallAnimation", climb = "ClimbAnimation", swim = "SwimAnimation", swimidle = "SwimAnimation",
+}
+local ANIMATION_TYPES = {IdleAnimation = true, WalkAnimation = true, RunAnimation = true, JumpAnimation = true,
+	FallAnimation = true, ClimbAnimation = true, SwimAnimation = true}
+local ANIMATION_ORDER = {"IdleAnimation", "WalkAnimation", "RunAnimation", "JumpAnimation", "FallAnimation", "ClimbAnimation", "SwimAnimation"}
+
+function AnimationFeature.defaults(saved)
+	saved = type(saved) == "table" and saved or {}
+	return {
+		favorites = type(saved.favorites) == "table" and saved.favorites or {}, lastBundle = saved.lastBundle,
+		speed = tonumber(saved.speed) or 1, emoteSpeed = tonumber(saved.emoteSpeed) or 1,
+		mix = type(saved.mix) == "table" and saved.mix or {}, mixSaves = type(saved.mixSaves) == "table" and saved.mixSaves or {},
+		lastMode = saved.lastMode or "bundle",
+		autoLoad = saved.autoLoad ~= false, emoteHold = saved.emoteHold == true, animPreview = saved.animPreview ~= false,
+	}
+end
+
+function AnimationFeature.load(context, path)
+	local ok, value = pcall(function()
+		if not context.environment.isfile(path) then return nil end
+		return context.http:JSONDecode(context.environment.readfile(path))
+	end)
+	if ok and type(value) == "table" then return value end
+	return {}
+end
+
+function AnimationFeature.write(state, path, value)
+	pcall(function()
+		local environment = state.context.environment
+		if not environment.isfolder("BundleAnimations") then environment.makefolder("BundleAnimations") end
+		environment.writefile(path, state.context.http:JSONEncode(value))
+	end)
+end
+
+function AnimationFeature.parseId(value)
+	if not value then return nil end
+	value = tostring(value)
+	return tonumber(value:match("bundles/(%d+)") or value:match("(%d%d%d%d+)") or value:match("(%d+)"))
+end
+
+function AnimationFeature.assetAnimations(model, wanted)
+	local result = {}
+	local animate = model:FindFirstChild("Animate")
+	if not animate then return result end
+	for _, folder in animate:GetChildren() do
+		local kind = ANIMATION_SLOTS[folder.Name:lower()]
+		if not kind or wanted and not wanted[kind] then continue end
+		for _, animation in folder:GetChildren() do
+			if not animation:IsA("Animation") or animation.AnimationId == "" then continue end
+			result[kind] = result[kind] or {}
+			result[kind][animation.Name] = animation.AnimationId
+		end
+	end
+	return result
+end
+
+function AnimationFeature.bundle(state, id, progress)
+	local context, environment = state.context, state.context.environment
+	id = tonumber(id)
+	if not id then return nil end
+	local cached = state.cache[tostring(id)]
+	if type(cached) == "table" then return cached, state.details[id] end
+
+	local ok, details = pcall(context.avatar.GetItemDetails, context.avatar, id, environment.Enum.AvatarItemType.Bundle)
+	if not ok or type(details) ~= "table" or type(details.BundledItems) ~= "table" then return nil end
+	state.details[id] = details
+	local assets, wanted = {}, {}
+	for _, item in details.BundledItems do
+		local kind = tostring(item.AssetType)
+		if not item.Id or not ANIMATION_TYPES[kind] then continue end
+		table.insert(assets, {kind = kind, id = item.Id})
+		wanted[kind] = true
+	end
+
+	local result
+	local description = environment.Instance.new("HumanoidDescription")
+	for _, asset in assets do pcall(function() description[asset.kind] = tonumber(asset.id) end) end
+	local created, model = pcall(context.players.CreateHumanoidModelFromDescription, context.players, description, environment.Enum.HumanoidRigType.R15)
+	description:Destroy()
+	if created and model then
+		pcall(function() result = AnimationFeature.assetAnimations(model, wanted) end)
+		pcall(function() model:Destroy() end)
+	end
+	if result and next(result) and progress then pcall(progress, #assets, #assets) end
+	if not result or not next(result) then
+		result = {}
+		for index, asset in assets do
+			pcall(function()
+				for _, model in environment.game:GetObjects("rbxassetid://" .. asset.id) do
+					for _, animation in model:GetDescendants() do
+						if not animation:IsA("Animation") then continue end
+						result[asset.kind] = result[asset.kind] or {}
+						result[asset.kind][animation.Name] = animation.AnimationId
+					end
+				end
+			end)
+			if progress then pcall(progress, index, #assets) end
+			environment.task.wait()
+		end
+	end
+	if not next(result) then return nil, details end
+	state.cache[tostring(id)] = result
+	AnimationFeature.write(state, "BundleAnimations/anims_cache.json", state.cache)
+	return result, details
+end
+
+function AnimationFeature.stop(state)
+	state.token += 1
+	local emote = state.gameEmote
+	state.gameEmote = nil
+	if emote then pcall(function() emote:Stop(0) end) end
+	for _, connection in state.connections do pcall(function() connection:Disconnect() end) end
+	table.clear(state.connections)
+	state.toolSync, state.resume = nil, nil
+	for _, track in state.tracks do pcall(function() track:Stop(0) end) end
+	table.clear(state.tracks)
+	state.current = nil
+	local backup = state.backup
+	if not backup then return end
+	for animation, id in backup.ids do pcall(function() if animation.Parent then animation.AnimationId = id end end) end
+	pcall(function() if backup.animate.Parent then backup.animate.Disabled = backup.disabled end end)
+	state.backup = nil
+end
+
+function AnimationFeature.backup(state, animate)
+	if not animate then return end
+	local backup = {animate = animate, disabled = animate.Disabled, ids = {}}
+	state.backup = backup
+	animate.Disabled = true
+	for _, folder in animate:GetChildren() do
+		if not ANIMATION_SLOTS[folder.Name:lower()] then continue end
+		for _, animation in folder:GetChildren() do
+			if not animation:IsA("Animation") then continue end
+			local id = animation.AnimationId
+			if id == "" then id = animation:GetAttribute("XenoOrigAnim") or "" else animation:SetAttribute("XenoOrigAnim", id) end
+			backup.ids[animation] = id
+			animation.AnimationId = ""
+		end
+	end
+end
+
+function AnimationFeature.track(state, animator, id, priority, looped)
+	local digits = tostring(id or ""):match("%d+")
+	if not digits or digits == "0" then return nil end
+	local animation = state.context.environment.Instance.new("Animation")
+	animation.AnimationId = "rbxassetid://" .. digits
+	local ok, track = pcall(animator.LoadAnimation, animator, animation)
+	if not ok or not track then return nil end
+	track.Looped, track.Priority = looped ~= false, priority
+	return track
+end
+
+function AnimationFeature.choose(animations, kind, preferred)
+	local choices = animations[kind]
+	if type(choices) ~= "table" then return nil end
+	if preferred and choices[preferred] then return choices[preferred] end
+	for _, id in choices do return id end
+end
+
+function AnimationFeature.play(state, track, fade, speed)
+	if not track then return end
+	if state.current ~= track then
+		if state.current then pcall(function() state.current:Stop(fade or 0.15) end) end
+		state.current = track
+		pcall(function() track:Play(fade or 0.15) end)
+	end
+	if not speed then return end
+	state.baseSpeed = speed
+	pcall(function() track:AdjustSpeed(speed * (state.speedMultiplier or state.config.speed)) end)
+end
+
+function AnimationFeature.refreshSpeed(state)
+	if state.current then pcall(function() state.current:AdjustSpeed(state.baseSpeed * state.speedMultiplier) end) end
+end
+
+function AnimationFeature.setSpeed(state, value)
+	state.speedMultiplier = tonumber(value) or 1
+	AnimationFeature.refreshSpeed(state)
+end
+
+function AnimationFeature.stopGameEmote(state, fade)
+	local track = state.gameEmote
+	state.gameEmote = nil
+	if track then pcall(function() track:Stop(fade or 0.2) end) end
+end
+
+function AnimationFeature.gameEmoteId(state, animate, animator, input)
+	local environment = state.context.environment
+	local id
+	if environment.typeof(input) == "Instance" and input:IsA("Animation") then id = input.AnimationId:match("%d+") end
+	if type(input) == "string" and not tonumber(input) then
+		local folder = animate and animate:FindFirstChild(input)
+		local animation = folder and folder:FindFirstChildOfClass("Animation")
+		return animation and animation.AnimationId:match("%d+") or nil
+	end
+	if not id and tonumber(input) then id = tostring(tonumber(input)) end
+	if not id then return nil end
+	if state.cache["e" .. id] then return state.cache["e" .. id] end
+
+	local preview = AnimationFeature.track(state, animator, id, environment.Enum.AnimationPriority.Action4, false)
+	if preview then
+		for _ = 1, 8 do
+			if preview.Length > 0 then
+				state.cache["e" .. id] = id
+				pcall(function() preview:Destroy() end)
+				return id
+			end
+			environment.task.wait(0.05)
+		end
+		pcall(function() preview:Destroy() end)
+	end
+	return AnimationFeature.emoteId(state, id)
+end
+
+function AnimationFeature.playGameEmote(state, animate, animator, token, input)
+	if token ~= state.token then return false end
+	local id = AnimationFeature.gameEmoteId(state, animate, animator, input)
+	if not id or token ~= state.token then return false end
+	AnimationFeature.stopGameEmote(state, 0)
+	local environment = state.context.environment
+	local animation = environment.Instance.new("Animation")
+	animation.AnimationId = "rbxassetid://" .. id
+	local ok, track = pcall(animator.LoadAnimation, animator, animation)
+	if not ok or not track then return false end
+	track.Priority = environment.Enum.AnimationPriority.Action4
+	state.gameEmote = track
+	if state.current then pcall(function() state.current:Stop(0.15) end) end
+	state.current, state.pose = nil, "Emote"
+	pcall(function() track:Play(0.1) end)
+	track.Stopped:Once(function()
+		if state.gameEmote ~= track then return end
+		state.gameEmote = nil
+		if token == state.token and state.resume then state.resume() end
+	end)
+	return true
+end
+
+function AnimationFeature.gameData(state)
+	if state.gameSync ~= nil then return state.gameSync or nil end
+	local context = state.context
+	local ok, result = pcall(function()
+		local database = context.storage:WaitForChild("Database", 5)
+		return context.environment.require(database:WaitForChild("Sync", 5))
+	end)
+	state.gameSync = ok and type(result) == "table" and result or false
+	return state.gameSync or nil
+end
+
+function AnimationFeature.gameCommand(state, character, humanoid, animate, play, token, command)
+	if token ~= state.token or type(command) ~= "string" then return end
+	if animate and animate.Parent and not animate.Disabled then return end
+	local context, environment = state.context, state.context.environment
+	local sync = AnimationFeature.gameData(state)
+	local backpack = context.player:FindFirstChildOfClass("Backpack")
+	local toys = backpack and backpack:FindFirstChild("Toys")
+	local owned = toys and toys:FindFirstChild(command)
+	if owned or sync and type(sync.Toys) == "table" and sync.Toys[command] ~= nil then
+		local tool
+		if owned then
+			local remotes = context.storage:FindFirstChild("Remotes")
+			local extras = remotes and remotes:FindFirstChild("Extras")
+			local replicate = extras and extras:FindFirstChild("ReplicateToy")
+			if replicate then pcall(function() tool = replicate:InvokeServer(command) end) end
+			environment.task.wait()
+		else
+			tool = backpack and backpack:FindFirstChild(command) or character:FindFirstChild(command)
+		end
+		if environment.typeof(tool) ~= "Instance" or not tool:IsA("Tool") or token ~= state.token then return end
+		if tool.Parent ~= character then pcall(function() tool.Parent = backpack end); environment.task.wait() end
+		pcall(humanoid.EquipTool, humanoid, tool)
+		return
+	end
+	local emote = sync and type(sync.Emotes) == "table" and sync.Emotes[command]
+	if type(emote) ~= "table" then return end
+	if type(emote.Command) == "string" and animate and animate:FindFirstChild(emote.Command) then play(emote.Command); return end
+	if emote.AnimationID then play(tostring(emote.AnimationID)) end
+end
+
+function AnimationFeature.bindGameEmotes(state, character, humanoid, animate, animator, token)
+	local context, environment = state.context, state.context.environment
+	local function play(value) return AnimationFeature.playGameEmote(state, animate, animator, token, value) end
+	local bindable = animate and animate:FindFirstChild("PlayEmote")
+	if bindable and bindable:IsA("BindableFunction") then
+		local previous
+		pcall(function() previous = bindable.OnInvoke end)
+		local assigned = pcall(function() bindable.OnInvoke = play end)
+		if assigned then table.insert(state.connections, {Disconnect = function()
+			pcall(function() if bindable.OnInvoke == play then bindable.OnInvoke = previous end end)
+		end}) end
+	end
+	local remotes = context.storage and context.storage:FindFirstChild("Remotes")
+	local misc = remotes and remotes:FindFirstChild("Misc")
+	local event = misc and misc:FindFirstChild("PlayEmote")
+	if event and event:IsA("BindableEvent") then
+		table.insert(state.connections, event.Event:Connect(function(command)
+			environment.task.spawn(AnimationFeature.gameCommand, state, character, humanoid, animate, play, token, command)
+		end))
+	end
+	if context.player and context.player.Chatted then table.insert(state.connections, context.player.Chatted:Connect(function(message)
+		if type(message) ~= "string" or token ~= state.token then return end
+		local command = message:match("^/e%s+(%S+)") or message:match("^/emote%s+(%S+)")
+		if not command then return end
+		local sync = AnimationFeature.gameData(state)
+		local emote = sync and type(sync.Emotes) == "table" and sync.Emotes[command]
+		if type(emote) == "table" and emote.AnimationID then environment.task.spawn(play, tostring(emote.AnimationID)); return end
+		if animate and animate:FindFirstChild(command) then environment.task.spawn(play, command) end
+	end)) end
+end
+
+function AnimationFeature.bindTools(state, character, humanoid, animate, animator, token)
+	local environment = state.context.environment
+	local priority = environment.Enum.AnimationPriority
+	local fallback = humanoid.RigType == environment.Enum.HumanoidRigType.R6
+		and {toolnone = "182393478", toolslash = "129967390", toollunge = "129967478"}
+		or {toolnone = "507768375", toolslash = "522635514", toollunge = "522638767"}
+	local function animationId(name)
+		local folder = animate and animate:FindFirstChild(name)
+		local animation = folder and folder:FindFirstChildOfClass("Animation")
+		return animation and animation.AnimationId:match("%d+") or fallback[name]
+	end
+	local hold = AnimationFeature.track(state, animator, animationId("toolnone"), priority.Action, true)
+	state.tracks.toolnone = hold
+	local own = {}
+	for _, track in state.tracks do own[track] = true end
+	local tool, action, toolConnections = nil, nil, {}
+	local function updateWeight()
+		if not hold or token ~= state.token then return end
+		local other = false
+		for _, track in animator:GetPlayingAnimationTracks() do
+			if own[track] or track == state.gameEmote or not track.IsPlaying or track.WeightTarget <= 0.05 then continue end
+			if track.Priority ~= priority.Core and track.Priority.Value >= priority.Action.Value then other = true; break end
+		end
+		pcall(function() hold:AdjustWeight(other and 0.001 or 1, 0.12) end)
+	end
+	local function actionRequested(target)
+		if token ~= state.token then return end
+		local request = target:FindFirstChild("toolanim")
+		if not request or not request:IsA("StringValue") then return end
+		local value = request.Value
+		pcall(function() request:Destroy() end)
+		local name = value == "Slash" and "toolslash" or value == "Lunge" and "toollunge"
+		if not name then return end
+		if action then own[action] = nil; pcall(function() action:Stop(0) end) end
+		action = AnimationFeature.track(state, animator, animationId(name), priority.Action2, false)
+		if not action then return end
+		own[action], state.tracks.toolAct = true, action
+		pcall(function() action:Play(0.05) end)
+	end
+	local function disconnectTool()
+		for _, connection in toolConnections do pcall(function() connection:Disconnect() end) end
+		table.clear(toolConnections)
+	end
+	local function synchronize()
+		if token ~= state.token then return end
+		local current = character:FindFirstChildOfClass("Tool")
+		if current ~= tool then
+			disconnectTool()
+			tool = current
+			if tool then
+				actionRequested(tool)
+				table.insert(toolConnections, tool.ChildAdded:Connect(function(child)
+					if child.Name == "toolanim" then environment.task.defer(actionRequested, tool) end
+				end))
+			end
+		end
+		if not hold then return end
+		if tool and not hold.IsPlaying then pcall(function() hold:Play(0.1) end); updateWeight(); return end
+		if not tool and hold.IsPlaying then pcall(function() hold:Stop(0.1) end) end
+	end
+	state.toolSync = synchronize
+	table.insert(state.connections, {Disconnect = disconnectTool})
+	for _, signal in {character.ChildAdded, character.ChildRemoved} do
+		if not signal then continue end
+		table.insert(state.connections, signal:Connect(function(child)
+			if child:IsA("Tool") then environment.task.defer(synchronize) end
+		end))
+	end
+	if animator.AnimationPlayed then table.insert(state.connections, animator.AnimationPlayed:Connect(function(track)
+		if token ~= state.token or own[track] or not tool then return end
+		if track.Priority == priority.Core or track.Priority.Value < priority.Action.Value then return end
+		updateWeight()
+		track.Stopped:Once(function()
+			environment.task.delay(0.05, updateWeight)
+			environment.task.delay(0.3, updateWeight)
+		end)
+	end)) end
+	synchronize()
+end
+
+function AnimationFeature.applyTracks(state, character, animations)
+	AnimationFeature.stop(state)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator then return false end
+	local environment = state.context.environment
+	local priority = environment.Enum.AnimationPriority
+	local definitions = {
+		{"idle", "IdleAnimation", "Animation1", priority.Idle}, {"walk", "WalkAnimation", nil, priority.Movement},
+		{"run", "RunAnimation", nil, priority.Movement}, {"jump", "JumpAnimation", nil, priority.Movement, false},
+		{"fall", "FallAnimation", nil, priority.Movement}, {"climb", "ClimbAnimation", nil, priority.Movement},
+		{"swim", "SwimAnimation", "Swim", priority.Movement}, {"swimidle", "SwimAnimation", "SwimIdle", priority.Idle},
+	}
+	for _, definition in definitions do
+		local id = AnimationFeature.choose(animations, definition[2], definition[3])
+		state.tracks[definition[1]] = AnimationFeature.track(state, animator, id, definition[4], definition[5])
+	end
+	local tracks = state.tracks
+	if not tracks.idle and not tracks.walk and not tracks.run then return false end
+	local animate = character:FindFirstChild("Animate")
+	if animate then pcall(AnimationFeature.backup, state, animate) end
+	for _, track in animator:GetPlayingAnimationTracks() do pcall(function() track:Stop(0) end) end
+	state.pose = "Standing"
+	local token = state.token
+	local function movementSpeed()
+		local root = humanoid.RootPart
+		if not root then return 0 end
+		local velocity = root.AssemblyLinearVelocity
+		return math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
+	end
+	local function running(speed)
+		if token ~= state.token then return end
+		if speed > 0.5 then
+			AnimationFeature.stopGameEmote(state, 0.1)
+			state.pose = "Running"
+			AnimationFeature.play(state, speed > 9 and tracks.run or tracks.walk or tracks.run, 0.15, speed / 16)
+			return
+		end
+		if state.gameEmote or state.pose == "Jumping" or state.pose == "FreeFall" then return end
+		state.pose = "Standing"
+		AnimationFeature.play(state, tracks.idle, 0.2, 1)
+	end
+	local function connect(signal, callback)
+		if signal then table.insert(state.connections, signal:Connect(callback)) end
+	end
+	state.resume = function() running(movementSpeed()) end
+	AnimationFeature.bindGameEmotes(state, character, humanoid, animate, animator, token)
+	AnimationFeature.bindTools(state, character, humanoid, animate, animator, token)
+	connect(humanoid.Running, running)
+	connect(humanoid.Jumping, function()
+		if token ~= state.token then return end
+		AnimationFeature.stopGameEmote(state, 0.1)
+		state.pose = "Jumping"
+		AnimationFeature.play(state, tracks.jump or tracks.fall, 0.1, 1)
+	end)
+	connect(humanoid.FreeFalling, function(active)
+		if token ~= state.token then return end
+		if active then
+			AnimationFeature.stopGameEmote(state, 0.1)
+			state.pose = "FreeFall"
+			AnimationFeature.play(state, tracks.fall or tracks.jump, 0.25, 1)
+			return
+		end
+		state.pose = "Landed"
+		running(movementSpeed())
+	end)
+	connect(humanoid.Climbing, function(speed)
+		if token ~= state.token then return end
+		AnimationFeature.stopGameEmote(state, 0.1)
+		state.pose = "Climbing"
+		AnimationFeature.play(state, tracks.climb, 0.15, speed / 5)
+	end)
+	connect(humanoid.Swimming, function(speed)
+		if token ~= state.token then return end
+		state.pose = "Swimming"
+		AnimationFeature.play(state, math.abs(speed or 0) > 1 and tracks.swim or tracks.swimidle or tracks.swim, 0.2, 1)
+	end)
+	connect(humanoid.Seated, function(active) if not active then running(0) end end)
+	connect(humanoid.StateChanged, function(_, nextState)
+		if token ~= state.token or state.pose ~= "Jumping" and state.pose ~= "FreeFall" then return end
+		local states = environment.Enum.HumanoidStateType
+		if nextState ~= states.Landed and nextState ~= states.Running and nextState ~= states.RunningNoPhysics then return end
+		state.pose = "Landed"
+		running(movementSpeed())
+	end)
+	AnimationFeature.play(state, tracks.idle, 0.2, 1)
+	environment.task.spawn(function()
+		while state.alive and token == state.token do
+			environment.task.wait(0.4)
+			if token ~= state.token or not state.alive then return end
+			if animate and animate.Parent then animate.Disabled = true end
+			if state.current and state.current.Looped and not state.current.IsPlaying then pcall(function() state.current:Play(0.1) end) end
+			if state.toolSync then pcall(state.toolSync) end
+		end
+	end)
+	environment.task.spawn(function()
+		while state.alive and token == state.token do
+			environment.task.wait(0.1)
+			if token ~= state.token or not state.alive then return end
+			if not state.gameEmote and state.pose ~= "Jumping" and state.pose ~= "FreeFall" then pcall(running, movementSpeed()) end
+		end
+	end)
+	return true
+end
+
+function AnimationFeature.save(state)
+	AnimationFeature.write(state, "BundleAnimations/config.json", state.config)
+end
+
+function AnimationFeature.enableAutoLoad(state)
+	if state.config.autoLoad then return end
+	state.config.autoLoad = true
+	local setter = state.context.setters and state.context.setters["Free anims/bundles/Auto-load on respawn"]
+	if setter then pcall(setter, true) end
+end
+
+function AnimationFeature.resetTracks(state)
+	AnimationFeature.stop(state)
+	local character = state.context.player.Character
+	local animate = character and character:FindFirstChild("Animate")
+	if not animate then return end
+	pcall(function()
+		animate.Disabled = true
+		state.context.environment.task.wait(0.1)
+		animate.Disabled = false
+	end)
+end
+
+function AnimationFeature.applyBundle(state, value, progress)
+	local id = AnimationFeature.parseId(value)
+	local character = state.context.player.Character
+	if not character or not character:FindFirstChildOfClass("Humanoid") then return false, "No character" end
+	local animations, details = AnimationFeature.bundle(state, id, progress)
+	if not animations then return false, "Failed to load bundle animations (ID: " .. tostring(id) .. ")" end
+	if not AnimationFeature.applyTracks(state, character, animations) then return false, "Couldn't apply (no Animator)" end
+	state.config.lastBundle, state.config.lastMode = tostring(id), "bundle"
+	AnimationFeature.enableAutoLoad(state)
+	AnimationFeature.save(state)
+	return true, "Applied (visible to all): " .. (details and details.Name or "ID " .. id)
+end
+
+function AnimationFeature.applyMix(state)
+	local character = state.context.player.Character
+	if not character or not character:FindFirstChildOfClass("Humanoid") then return false, "No character" end
+	local assigned = false
+	for _, kind in ANIMATION_ORDER do if state.config.mix[kind] then assigned = true; break end end
+	if not assigned then return false, "Assign at least one slot first (tap SET)" end
+	local animations = AnimationFeature.assetAnimations(character)
+	local cache = {}
+	for _, kind in ANIMATION_ORDER do
+		local slot = state.config.mix[kind]
+		local id = slot and tonumber(slot.id)
+		if not id then continue end
+		if cache[id] == nil then cache[id] = AnimationFeature.bundle(state, id) or false end
+		if cache[id] and cache[id][kind] then animations[kind] = cache[id][kind] end
+	end
+	if not AnimationFeature.applyTracks(state, character, animations) then return false, "Couldn't apply mix (no Animator)" end
+	state.config.lastMode = "mix"
+	AnimationFeature.enableAutoLoad(state)
+	AnimationFeature.save(state)
+	return true, "Applied mix (visible to all)"
+end
+
+function AnimationFeature.setMixSlot(state, kind, id, name)
+	state.config.mix[kind] = {id = tostring(id), name = name}
+	AnimationFeature.save(state)
+end
+
+function AnimationFeature.clearMixSlot(state, kind)
+	state.config.mix[kind] = nil
+	AnimationFeature.save(state)
+end
+
+function AnimationFeature.clearMix(state)
+	state.config.mix = {}
+	AnimationFeature.save(state)
+	if state.config.lastMode == "mix" then state.reset() end
+end
+
+function AnimationFeature.copyMix(mix)
+	local copy = {}
+	for key, value in type(mix) == "table" and mix or {} do
+		if type(value) == "table" then copy[key] = {id = value.id, name = value.name} end
+	end
+	return copy
+end
+
+function AnimationFeature.queueMix(state)
+	state.mixGeneration = (state.mixGeneration or 0) + 1
+	local generation = state.mixGeneration
+	state.context.environment.task.delay(0.05, function()
+		if not state.alive or state.mixGeneration ~= generation then return end
+		if next(state.config.mix) then pcall(AnimationFeature.applyMix, state); return end
+		if state.config.lastMode == "mix" then state.reset() end
+	end)
+end
+
+function AnimationFeature.stopEmote(state)
+	for _, connection in state.emoteConnections do pcall(function() connection:Disconnect() end) end
+	table.clear(state.emoteConnections)
+	if state.emote then pcall(function() state.emote:Stop(0.2) end) end
+	state.emote = nil
+end
+
+function AnimationFeature.emoteId(state, value)
+	local id = tostring(value or ""):match("%d+")
+	if not id then return nil end
+	local key = "e" .. id
+	if state.cache[key] then return state.cache[key] end
+
+	local context, environment = state.context, state.context.environment
+	local character = context.player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local animate = character and character:FindFirstChild("Animate")
+	local resolved
+	if humanoid and animate then
+		local previous = animate:FindFirstChild("PlayEmote")
+		local proxy = environment.Instance.new("BindableFunction")
+		proxy.OnInvoke = function(animation)
+			if environment.typeof(animation) == "Instance" and animation:IsA("Animation") then resolved = animation.AnimationId:match("%d+") end
+			return false
+		end
+		if previous then previous.Name = "PlayEmote_PulseHold" end
+		proxy.Name, proxy.Parent = "PlayEmote", animate
+		pcall(humanoid.PlayEmoteAndGetAnimTrackById, humanoid, tonumber(id))
+		proxy:Destroy()
+		if previous and previous.Parent then previous.Name = "PlayEmote" end
+	end
+	if not resolved then
+		pcall(function()
+			for _, model in environment.game:GetObjects("rbxassetid://" .. id) do
+				local objects = model:GetDescendants()
+				table.insert(objects, model)
+				for _, animation in objects do
+					if not animation:IsA("Animation") then continue end
+					resolved = animation.AnimationId:match("%d+")
+					if resolved then return end
+				end
+			end
+		end)
+	end
+	if resolved then
+		state.cache[key] = resolved
+		AnimationFeature.write(state, "BundleAnimations/anims_cache.json", state.cache)
+	end
+	return resolved or id
+end
+
+function AnimationFeature.applyEmote(state, value, name)
+	local character = state.context.player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator then return false, "No character" end
+	local id = AnimationFeature.emoteId(state, value)
+	if not id then return false, "Couldn't load emote" end
+	AnimationFeature.stopEmote(state)
+	local track = AnimationFeature.track(state, animator, id, state.context.environment.Enum.AnimationPriority.Action4, true)
+	if not track then return false, "Couldn't load emote" end
+	state.emote = track
+	pcall(function() track:Play(0.15); track:AdjustSpeed(state.config.emoteSpeed) end)
+	for _, signal in {humanoid.Running, humanoid.Jumping} do
+		if not signal then continue end
+		table.insert(state.emoteConnections, signal:Connect(function(value)
+			if state.config.emoteHold then return end
+			if value == true or type(value) == "number" and value > 0.5 then AnimationFeature.stopEmote(state) end
+		end))
+	end
+	return true, "Playing emote: " .. (name or "ID " .. id)
+end
+
+end
+function AnimationFeature.search(state, kind, query)
+	local environment = state.context.environment
+	local params = environment.CatalogSearchParams.new()
+	if query ~= "" then params.SearchKeyword = query end
+	if kind == "emote" then params.AssetTypes = {environment.Enum.AvatarAssetType.EmoteAnimation}
+	else params.BundleTypes = {environment.Enum.BundleType.Animations} end
+	pcall(function() params.SortType = environment.Enum.CatalogSortType.MostFavorited end)
+	local pages = state.context.avatar:SearchCatalog(params)
+	local result = {}
+	for _ = 1, 4 do
+		for _, item in pages:GetCurrentPage() do table.insert(result, {code = tostring(item.Id), label = item.Name or tostring(item.Id)}) end
+		if pages.IsFinished then break end
+		pages:AdvanceToNextPageAsync()
+	end
+	return result
+end
+local AnimationEnvironment = {
+    game = game,
+    task = task,
+    Instance = Instance,
+    Enum = Enum,
+    math = math,
+    typeof = typeof,
+    type = type,
+    tonumber = tonumber,
+    tostring = tostring,
+    require = require,
+    isfile = isfile,
+    readfile = readfile,
+    writefile = writefile,
+    isfolder = isfolder,
+    makefolder = makefolder,
+    setclipboard = setclipboard,
+    toclipboard = toclipboard,
+    CatalogSearchParams = CatalogSearchParams
+}
+local AnimationContext = {
+    environment = AnimationEnvironment,
+    http = HttpService,
+    player = LocalPlayer,
+    players = Players,
+    avatar = game:GetService("AvatarEditorService"),
+    storage = ReplicatedStorage
+}
+local AnimationState = {
+    context = AnimationContext,
+    alive = true,
+    token = 0,
+    generation = 0,
+    connections = {},
+    tracks = {},
+    emoteConnections = {},
+    details = {},
+    config = AnimationFeature.defaults(AnimationFeature.load(AnimationContext, "BundleAnimations/config.json")),
+    cache = AnimationFeature.load(AnimationContext, "BundleAnimations/anims_cache.json"),
+    baseSpeed = 1
+}
+AnimationState.speedMultiplier = AnimationState.config.speed
+AnimationState.config.speed = math.clamp((tonumber(tbl1.AnimationSpeedPercent) or 100) / 100, 0.1, 3)
+AnimationState.config.emoteSpeed = math.clamp((tonumber(tbl1.EmoteSpeedPercent) or 100) / 100, 0.1, 3)
+AnimationState.config.autoLoad = tbl1.AnimationAutoLoad == true
+AnimationState.config.emoteHold = tbl1.AnimationEmoteHold == true
+AnimationState.speedMultiplier = AnimationState.config.speed
+function AnimationFeature.enableAutoLoad(state)
+    if state.config.autoLoad then return end
+    state.config.autoLoad = true
+    func1("AnimationAutoLoad", true)
+end
+AnimationState.save = function()
+    AnimationFeature.save(AnimationState)
+end
+AnimationState.setSpeed = function(value)
+    AnimationFeature.setSpeed(AnimationState, value)
+end
+AnimationState.stopEmote = function()
+    AnimationFeature.stopEmote(AnimationState)
+end
+AnimationState.reset = function()
+    AnimationFeature.stopEmote(AnimationState)
+    AnimationFeature.resetTracks(AnimationState)
+    AnimationState.config.lastBundle = nil
+    AnimationState.config.lastMode = "bundle"
+    AnimationFeature.save(AnimationState)
+    __XenoMMV.func17("ANIMATIONS", "Default animations restored", "info")
+end
+AnimationState.applyBundle = function(id)
+    AnimationFeature.stopEmote(AnimationState)
+    local ok, message = AnimationFeature.applyBundle(AnimationState, id)
+    __XenoMMV.func17("ANIMATION", message or (ok and "Applied" or "Failed"), ok and "info" or "warn")
+    return ok, message
+end
+AnimationState.applyMix = function()
+    AnimationFeature.stopEmote(AnimationState)
+    local ok, message = AnimationFeature.applyMix(AnimationState)
+    __XenoMMV.func17("ANIMATION COMBO", message or (ok and "Applied" or "Failed"), ok and "info" or "warn")
+    return ok, message
+end
+AnimationState.applyEmote = function(id, name)
+    local ok, message = AnimationFeature.applyEmote(AnimationState, id, name)
+    __XenoMMV.func17("EMOTE", message or (ok and "Playing" or "Failed"), ok and "info" or "warn")
+    return ok, message
+end
+AnimationState.resetTracks = function()
+    AnimationState.reset()
+end
+AnimationState.MIX_SLOTS = {
+    {key = "IdleAnimation", label = "Idle"},
+    {key = "WalkAnimation", label = "Walk"},
+    {key = "RunAnimation", label = "Run"},
+    {key = "JumpAnimation", label = "Jump"},
+    {key = "FallAnimation", label = "Fall"},
+    {key = "ClimbAnimation", label = "Climb"},
+    {key = "SwimAnimation", label = "Swim"}
+}
+AnimationFeature.save(AnimationState)
+local function animationRow(order, height)
+    local row = __XenoMMV.func12({
+        Size = UDim2.new(1, -12, 0, height),
+        BackgroundTransparency = 1,
+        LayoutOrder = order
+    })
+    row.Parent = cards[animationPage]
+    return row
+end
+local function animationTextBox(row, placeholder, position, size)
+    local box = Instance.new("TextBox")
+    box.Size = size
+    box.Position = position
+    box.BackgroundColor3 = tbl7.slot
+    box.BorderSizePixel = 0
+    box.Text = ""
+    box.PlaceholderText = placeholder
+    box.PlaceholderColor3 = tbl7.faint
+    box.TextColor3 = tbl7.text
+    box.Font = Enum.Font.GothamMedium
+    box.TextSize = 13
+    box.ClearTextOnFocus = false
+    box.TextXAlignment = Enum.TextXAlignment.Left
+    box.Parent = row
+    __XenoMMV.func13(box, 8)
+    local padding = Instance.new("UIPadding", box)
+    padding.PaddingLeft = UDim.new(0, 10)
+    padding.PaddingRight = UDim.new(0, 8)
+    Lib.stroke(box, tbl7.border, 0.35)
+    return box
+end
+local function animationButton(row, text, size, position, callback)
+    local item = button(row, text, size, position, tbl7.slot)
+    item.AutoButtonColor = false
+    Lib.interactive(item, text, callback)
+    return item
+end
+local function animationNotify(title, message, success)
+    __XenoMMV.func17(title, tostring(message or ""), success and "info" or "warn")
+end
+local function copyAnimationId(value)
+    local copy = AnimationEnvironment.setclipboard or AnimationEnvironment.toclipboard
+    if not copy then
+        animationNotify("COPY ID", "Clipboard is unavailable", false)
+        return
+    end
+    local ok = pcall(copy, tostring(value))
+    animationNotify("COPY ID", ok and ("Copied " .. tostring(value)) or "Could not copy ID", ok)
+end
+local refreshAnimationFavorites
+local function createAnimationCatalog(kind, cardOrder, title)
+    __XenoMMV.func19(animationPage, cardOrder, title)
+    local searchRow = animationRow(1, 42)
+    local queryBox = animationTextBox(searchRow, kind == "bundle" and "Search animation packs or enter ID" or "Search emotes or enter ID",
+        UDim2.new(0, 12, 0, 5), UDim2.new(1, -24, 0, 32))
+    local statusRow = animationRow(2, 24)
+    local status = label(statusRow, "No selection", UDim2.new(1, -16, 1, 0), UDim2.new(0, 10, 0, 0), 11, tbl7.dim)
+    local actionRow = animationRow(3, 42)
+    local resultsRow = animationRow(4, 126)
+    local results = Instance.new("ScrollingFrame")
+    results.Size = UDim2.new(1, -24, 1, -8)
+    results.Position = UDim2.new(0, 12, 0, 4)
+    results.BackgroundColor3 = tbl7.dark
+    results.BackgroundTransparency = 0.15
+    results.BorderSizePixel = 0
+    results.ScrollBarThickness = 3
+    results.ScrollBarImageColor3 = tbl7.pink
+    results.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    results.CanvasSize = UDim2.new()
+    results.Parent = resultsRow
+    __XenoMMV.func13(results, 8)
+    local listLayout = Instance.new("UIListLayout", results)
+    listLayout.Padding = UDim.new(0, 4)
+    listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    local listPadding = Instance.new("UIPadding", results)
+    listPadding.PaddingTop = UDim.new(0, 4)
+    listPadding.PaddingBottom = UDim.new(0, 4)
+    listPadding.PaddingLeft = UDim.new(0, 4)
+    listPadding.PaddingRight = UDim.new(0, 4)
+    local selected, names, serial = nil, {}, 0
+    local itemButtons = {}
+    local function updateSelection()
+        for id, item in pairs(itemButtons) do
+            item.BackgroundColor3 = id == selected and tbl7.pink or tbl7.slot
+        end
+        status.Text = selected and ((names[selected] or "ID " .. selected) .. "  •  " .. selected) or "No selection"
+    end
+    local function clearResults()
+        for _, child in ipairs(results:GetChildren()) do
+            if child:IsA("GuiObject") and child ~= listLayout then child:Destroy() end
+        end
+        itemButtons = {}
+        selected = nil
+    end
+    local function populate(found)
+        clearResults()
+        names = {}
+        for index, entry in ipairs(found or {}) do
+            local id = tostring(entry.code)
+            names[id] = entry.label or ("ID " .. id)
+            local item = button(results, tostring(entry.label or id) .. "  •  " .. id,
+                UDim2.new(1, -4, 0, 30), UDim2.new(), tbl7.slot)
+            item.LayoutOrder = index
+            item.TextSize = 11
+            item.TextXAlignment = Enum.TextXAlignment.Left
+            item.TextTruncate = Enum.TextTruncate.AtEnd
+            local pad = Instance.new("UIPadding", item)
+            pad.PaddingLeft = UDim.new(0, 8)
+            itemButtons[id] = item
+            item.Activated:Connect(function()
+                Lib.click()
+                selected = id
+                updateSelection()
+            end)
+        end
+        if #found == 0 then
+            local empty = label(results, "No results", UDim2.new(1, -8, 0, 28), UDim2.new(), 11, tbl7.faint)
+            empty.LayoutOrder = 1
+        else
+            selected = tostring(found[1].code)
+        end
+        updateSelection()
+    end
+    local function chosenId()
+        if selected then return selected end
+        return AnimationFeature.parseId(queryBox.Text)
+    end
+    local function search()
+        serial += 1
+        local current = serial
+        local query = tostring(queryBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if query == "" then
+            status.Text = "Enter a search term or ID"
+            return
+        end
+        local direct = AnimationFeature.parseId(query)
+        if direct and (query:match("^%d+$") or query:find("bundles/", 1, true) or query:find("catalog/", 1, true)) then
+            selected = tostring(direct)
+            names[selected] = "ID " .. selected
+            updateSelection()
+            status.Text = "ID ready: " .. selected
+            return
+        end
+        status.Text = "Searching..."
+        task.spawn(function()
+            local ok, found = pcall(AnimationFeature.search, AnimationState, kind, query)
+            if not AnimationState.alive or current ~= serial then return end
+            if not ok then
+                status.Text = "Catalog search failed. Try again later."
+                return
+            end
+            populate(found)
+            if #found > 0 then
+                status.Text = tostring(#found) .. " results • select one"
+            else
+                status.Text = "No results found"
+            end
+        end)
+    end
+    local searchButton = animationButton(actionRow, "Search", UDim2.new(0.25, -6, 0, 32), UDim2.new(0, 6, 0.5, -16), search)
+    local applyButton = animationButton(actionRow, "Apply", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.25, 2, 0.5, -16), function()
+        local id = chosenId()
+        if not id then status.Text = "Select an item or enter an ID"; return end
+        task.spawn(function()
+            if kind == "emote" then
+                AnimationState.applyEmote(id, names[tostring(id)])
+            else
+                AnimationState.applyBundle(id)
+            end
+        end)
+    end)
+    local copyButton = animationButton(actionRow, "Copy ID", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.5, 2, 0.5, -16), function()
+        local id = chosenId()
+        if id then copyAnimationId(id) end
+    end)
+    local favoriteButton = animationButton(actionRow, "Favorite", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.75, 2, 0.5, -16), function()
+        local id = chosenId()
+        if not id then return end
+        id = tostring(id)
+        local favorites = AnimationState.config.favorites
+        if favorites[id] then
+            favorites[id] = nil
+            animationNotify("FAVORITES", "Removed " .. id, true)
+        else
+            favorites[id] = {name = names[id] or (kind == "emote" and ("Emote " .. id) or ("Animation " .. id)), kind = kind}
+            animationNotify("FAVORITES", "Added " .. id, true)
+        end
+        AnimationFeature.save(AnimationState)
+        if refreshAnimationFavorites then refreshAnimationFavorites() end
+    end)
+    return {query = queryBox, status = status, search = search, selected = function() return chosenId() end}
+end
+__XenoMMV.func19(animationPage, 1, "Animation Options")
+__XenoMMV.func23(animationPage, 1, "Animation Speed (%)", 10, 300, tbl1.AnimationSpeedPercent, "AnimationSpeedPercent")
+__XenoMMV.func22(animationPage, 2, "Auto-load on respawn", "AnimationAutoLoad")
+__XenoMMV.func26(animationPage, 3, "Reset to Default Animations", function()
+    AnimationState.reset()
+end)
+func("AnimationSpeedPercent", function(value)
+    AnimationState.config.speed = math.clamp((tonumber(value) or 100) / 100, 0.1, 3)
+    AnimationFeature.setSpeed(AnimationState, AnimationState.config.speed)
+    AnimationFeature.save(AnimationState)
+end)
+func("AnimationAutoLoad", function(value)
+    AnimationState.config.autoLoad = value == true
+    AnimationFeature.save(AnimationState)
+end)
+createAnimationCatalog("bundle", 2, "Animation Packs")
+__XenoMMV.func19(animationPage, 3, "Animation Combo")
+local animationComboCard = cards[animationPage]
+local slotOrder = {
+    "IdleAnimation", "WalkAnimation", "RunAnimation", "JumpAnimation",
+    "FallAnimation", "ClimbAnimation", "SwimAnimation"
+}
+local slotLabels = {
+    IdleAnimation = "Idle", WalkAnimation = "Walk", RunAnimation = "Run",
+    JumpAnimation = "Jump", FallAnimation = "Fall", ClimbAnimation = "Climb", SwimAnimation = "Swim"
+}
+local selectedSlot = "IdleAnimation"
+local selectedSlotLabel = label(animationRow(1, 30), "Selected slot: Idle", UDim2.new(1, -16, 1, 0), UDim2.new(0, 10, 0, 0), 12, tbl7.cyan, Enum.Font.GothamBold)
+local function selectAnimationSlot(slot)
+    selectedSlot = slot
+    selectedSlotLabel.Text = "Selected slot: " .. slotLabels[slot]
+    for _, child in ipairs(animationComboCard:GetChildren()) do
+        if child:IsA("TextButton") and child:GetAttribute("AnimationSlot") then
+            child.BackgroundColor3 = child:GetAttribute("AnimationSlot") == slot and tbl7.pink or tbl7.slot
+        end
+    end
+end
+local slotRowA = animationRow(2, 38)
+for index = 1, 4 do
+    local slot = slotOrder[index]
+    local item = animationButton(slotRowA, slotLabels[slot], UDim2.new(0.25, -5, 0, 30), UDim2.new((index - 1) * 0.25, 2, 0.5, -15), function()
+        selectAnimationSlot(slot)
+    end)
+    item:SetAttribute("AnimationSlot", slot)
+end
+local slotRowB = animationRow(3, 38)
+for index = 5, 7 do
+    local slot = slotOrder[index]
+    local item = animationButton(slotRowB, slotLabels[slot], UDim2.new(1 / 3, -5, 0, 30), UDim2.new((index - 5) / 3, 2, 0.5, -15), function()
+        selectAnimationSlot(slot)
+    end)
+    item:SetAttribute("AnimationSlot", slot)
+end
+local mixInputRow = animationRow(4, 42)
+local mixInput = animationTextBox(mixInputRow, "Bundle ID for selected slot", UDim2.new(0, 12, 0, 5), UDim2.new(1, -24, 0, 32))
+local mixActionRow = animationRow(5, 42)
+animationButton(mixActionRow, "Set Slot", UDim2.new(1 / 3, -6, 0, 32), UDim2.new(0, 4, 0.5, -16), function()
+    local id = AnimationFeature.parseId(mixInput.Text)
+    if not id then
+        animationNotify("ANIMATION COMBO", "Enter a valid bundle ID", false)
+        return
+    end
+    AnimationFeature.setMixSlot(AnimationState, selectedSlot, id, "ID " .. tostring(id))
+    AnimationFeature.queueMix(AnimationState)
+    animationNotify("ANIMATION COMBO", slotLabels[selectedSlot] .. " slot set to " .. tostring(id), true)
+end)
+animationButton(mixActionRow, "Clear Slot", UDim2.new(1 / 3, -6, 0, 32), UDim2.new(1 / 3, 2, 0.5, -16), function()
+    AnimationFeature.clearMixSlot(AnimationState, selectedSlot)
+    AnimationFeature.queueMix(AnimationState)
+    animationNotify("ANIMATION COMBO", slotLabels[selectedSlot] .. " slot cleared", true)
+end)
+animationButton(mixActionRow, "Clear Combo", UDim2.new(1 / 3, -6, 0, 32), UDim2.new(2 / 3, 0, 0.5, -16), function()
+    AnimationFeature.clearMix(AnimationState)
+    animationNotify("ANIMATION COMBO", "All slots cleared", true)
+end)
+__XenoMMV.func19(animationPage, 4, "Emote Options")
+__XenoMMV.func23(animationPage, 1, "Emote Speed (%)", 10, 300, tbl1.EmoteSpeedPercent, "EmoteSpeedPercent")
+__XenoMMV.func22(animationPage, 2, "Hold Emote While Moving", "AnimationEmoteHold")
+__XenoMMV.func26(animationPage, 3, "Stop Emote", function()
+    AnimationFeature.stopEmote(AnimationState)
+    animationNotify("EMOTE", "Stopped", true)
+end)
+func("EmoteSpeedPercent", function(value)
+    AnimationState.config.emoteSpeed = math.clamp((tonumber(value) or 100) / 100, 0.1, 3)
+    if AnimationState.emote then pcall(function() AnimationState.emote:AdjustSpeed(AnimationState.config.emoteSpeed) end) end
+    AnimationFeature.save(AnimationState)
+end)
+func("AnimationEmoteHold", function(value)
+    AnimationState.config.emoteHold = value == true
+    AnimationFeature.save(AnimationState)
+end)
+createAnimationCatalog("emote", 5, "Emote Catalog")
+__XenoMMV.func19(animationPage, 6, "Favorites")
+local favoritesRow = animationRow(1, 126)
+local favoritesList = Instance.new("ScrollingFrame")
+favoritesList.Size = UDim2.new(1, -24, 1, -8)
+favoritesList.Position = UDim2.new(0, 12, 0, 4)
+favoritesList.BackgroundColor3 = tbl7.dark
+favoritesList.BackgroundTransparency = 0.15
+favoritesList.BorderSizePixel = 0
+favoritesList.ScrollBarThickness = 3
+favoritesList.ScrollBarImageColor3 = tbl7.pink
+favoritesList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+favoritesList.CanvasSize = UDim2.new()
+favoritesList.Parent = favoritesRow
+__XenoMMV.func13(favoritesList, 8)
+local favoritesLayout = Instance.new("UIListLayout", favoritesList)
+favoritesLayout.Padding = UDim.new(0, 4)
+favoritesLayout.SortOrder = Enum.SortOrder.LayoutOrder
+local favPadding = Instance.new("UIPadding", favoritesList)
+favPadding.PaddingTop = UDim.new(0, 4)
+favPadding.PaddingBottom = UDim.new(0, 4)
+favPadding.PaddingLeft = UDim.new(0, 4)
+favPadding.PaddingRight = UDim.new(0, 4)
+local selectedFavorite
+refreshAnimationFavorites = function()
+    for _, child in ipairs(favoritesList:GetChildren()) do
+        if child:IsA("GuiObject") and child ~= favoritesLayout then child:Destroy() end
+    end
+    local entries = {}
+    for id, entry in pairs(AnimationState.config.favorites) do
+        local kind = type(entry) == "table" and entry.kind or "bundle"
+        if kind == "bundle" or kind == "emote" then
+            table.insert(entries, {
+                id = tostring(id),
+                kind = kind,
+                name = type(entry) == "table" and tostring(entry.name or id) or tostring(id)
+            })
+        end
+    end
+    table.sort(entries, function(a, b) return a.name:lower() < b.name:lower() end)
+    selectedFavorite = entries[1] and entries[1].id or nil
+    for index, entry in ipairs(entries) do
+        local item = button(favoritesList, entry.name .. "  •  " .. entry.kind .. "  •  " .. entry.id,
+            UDim2.new(1, -4, 0, 30), UDim2.new(), tbl7.slot)
+        item.LayoutOrder = index
+        item.TextSize = 11
+        item.TextXAlignment = Enum.TextXAlignment.Left
+        item.TextTruncate = Enum.TextTruncate.AtEnd
+        Instance.new("UIPadding", item).PaddingLeft = UDim.new(0, 8)
+        item.BackgroundColor3 = entry.id == selectedFavorite and tbl7.pink or tbl7.slot
+        item.Activated:Connect(function()
+            Lib.click()
+            selectedFavorite = entry.id
+            for _, child in ipairs(favoritesList:GetChildren()) do
+                if child:IsA("TextButton") then
+                    child.BackgroundColor3 = child == item and tbl7.pink or tbl7.slot
+                end
+            end
+        end)
+    end
+    if #entries == 0 then
+        local empty = label(favoritesList, "No favorites saved", UDim2.new(1, -8, 0, 28), UDim2.new(), 11, tbl7.faint)
+        empty.LayoutOrder = 1
+    end
+end
+local favoriteActions = animationRow(2, 42)
+animationButton(favoriteActions, "Apply", UDim2.new(0.5, -6, 0, 32), UDim2.new(0, 4, 0.5, -16), function()
+    if not selectedFavorite then return end
+    local entry = AnimationState.config.favorites[selectedFavorite]
+    if type(entry) ~= "table" then entry = {kind = "bundle"} end
+    if entry.kind == "emote" then
+        AnimationState.applyEmote(selectedFavorite, entry.name)
+    else
+        AnimationState.applyBundle(selectedFavorite)
+    end
+end)
+animationButton(favoriteActions, "Remove", UDim2.new(0.5, -6, 0, 32), UDim2.new(0.5, 2, 0.5, -16), function()
+    if not selectedFavorite then return end
+    AnimationState.config.favorites[selectedFavorite] = nil
+    AnimationFeature.save(AnimationState)
+    refreshAnimationFavorites()
+end)
+refreshAnimationFavorites()
+local function restoreAnimations()
+    if not AnimationState.alive or not AnimationState.config.autoLoad then return end
+    if AnimationState.config.lastMode == "mix" and next(AnimationState.config.mix) then
+        AnimationState.applyMix()
+    elseif AnimationState.config.lastBundle then
+        AnimationState.applyBundle(AnimationState.config.lastBundle)
+    end
+end
+local animationRespawnConnection = LocalPlayer.CharacterAdded:Connect(function(character)
+    character:WaitForChild("Humanoid")
+    task.wait(1)
+    if AnimationState.alive and LocalPlayer.Character == character then
+        pcall(restoreAnimations)
+    end
+end)
+__XenoMMV.__XenoTrackConn(animationRespawnConnection)
+task.spawn(function()
+    task.wait(0.75)
+    pcall(restoreAnimations)
+end)
+local animationCleanup = function()
+    if not AnimationState.alive then return end
+    AnimationState.alive = false
+    AnimationState.generation += 1
+    pcall(function() animationRespawnConnection:Disconnect() end)
+    pcall(AnimationFeature.stopEmote, AnimationState)
+    pcall(AnimationFeature.stop, AnimationState)
+end
+getgenv().__XenoAnimationsCleanup = animationCleanup
+local previousSessionKillForAnimations = getgenv().__XenoSessionKill
+getgenv().__XenoSessionKill = function()
+    pcall(animationCleanup)
+    if previousSessionKillForAnimations then previousSessionKillForAnimations() end
+end
+__XenoMMV.AnimationFeature = {
+    applyBundle = AnimationState.applyBundle,
+    applyEmote = AnimationState.applyEmote,
+    reset = AnimationState.reset,
+    stopEmote = AnimationState.stopEmote,
+    state = AnimationState
+}
 end
 
 __XenoMMV.func18("MAIN")
