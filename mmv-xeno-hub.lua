@@ -140,7 +140,8 @@ local tbl1 = {
     AnimationSpeedPercent = 100,
     EmoteSpeedPercent = 100,
     AnimationAutoLoad = true,
-    AnimationEmoteHold = false
+    AnimationEmoteHold = false,
+    CharacterAnimations = true
 }
 
 local HttpService = game:GetService("HttpService")
@@ -158,7 +159,7 @@ local configKeys = {
     "KnifeRadius", "WalkSpeed", "JumpPower",
     "RemoveCoins", "AntiLag",
      "Notifications", "Animations", "AnimationSpeedPercent", "EmoteSpeedPercent",
-    "AnimationAutoLoad", "AnimationEmoteHold", "FloatingEnabled", "FloatingLocked"
+    "AnimationAutoLoad", "AnimationEmoteHold", "CharacterAnimations", "FloatingEnabled", "FloatingLocked"
 }
 
 __XenoMMV.loadConfig = function()
@@ -3217,7 +3218,11 @@ function AnimationFeature.bundle(state, id, progress)
 	local context, environment = state.context, state.context.environment
 	id = tonumber(id)
 	if not id then return nil end
-	local cached = state.cache[tostring(id)]
+	local character = context.player and context.player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local rigType = humanoid and humanoid.RigType or environment.Enum.HumanoidRigType.R6
+	local cacheKey = rigType.Name .. ":" .. tostring(id)
+	local cached = state.cache[cacheKey]
 	if type(cached) == "table" then return cached, state.details[id] end
 
 	local ok, details = pcall(context.avatar.GetItemDetails, context.avatar, id, environment.Enum.AvatarItemType.Bundle)
@@ -3234,7 +3239,7 @@ function AnimationFeature.bundle(state, id, progress)
 	local result
 	local description = environment.Instance.new("HumanoidDescription")
 	for _, asset in assets do pcall(function() description[asset.kind] = tonumber(asset.id) end) end
-	local created, model = pcall(context.players.CreateHumanoidModelFromDescription, context.players, description, environment.Enum.HumanoidRigType.R15)
+	local created, model = pcall(context.players.CreateHumanoidModelFromDescription, context.players, description, rigType)
 	description:Destroy()
 	if created and model then
 		pcall(function() result = AnimationFeature.assetAnimations(model, wanted) end)
@@ -3258,7 +3263,7 @@ function AnimationFeature.bundle(state, id, progress)
 		end
 	end
 	if not next(result) then return nil, details end
-	state.cache[tostring(id)] = result
+	state.cache[cacheKey] = result
 	AnimationFeature.write(state, "BundleAnimations/anims_cache.json", state.cache)
 	return result, details
 end
@@ -3372,7 +3377,7 @@ function AnimationFeature.gameEmoteId(state, animate, animator, input)
 end
 
 function AnimationFeature.playGameEmote(state, animate, animator, token, input)
-	if token ~= state.token then return false end
+	if state.enabled == false or token ~= state.token then return false end
 	local id = AnimationFeature.gameEmoteId(state, animate, animator, input)
 	if not id or token ~= state.token then return false end
 	AnimationFeature.stopGameEmote(state, 0)
@@ -3675,10 +3680,12 @@ function AnimationFeature.resetTracks(state)
 end
 
 function AnimationFeature.applyBundle(state, value, progress)
+	if state.enabled == false then return false, "Animations are disabled" end
 	local id = AnimationFeature.parseId(value)
 	local character = state.context.player.Character
 	if not character or not character:FindFirstChildOfClass("Humanoid") then return false, "No character" end
 	local animations, details = AnimationFeature.bundle(state, id, progress)
+	if state.enabled == false then return false, "Animations are disabled" end
 	if not animations then return false, "Failed to load bundle animations (ID: " .. tostring(id) .. ")" end
 	if not AnimationFeature.applyTracks(state, character, animations) then return false, "Couldn't apply (no Animator)" end
 	state.config.lastBundle, state.config.lastMode = tostring(id), "bundle"
@@ -3688,6 +3695,7 @@ function AnimationFeature.applyBundle(state, value, progress)
 end
 
 function AnimationFeature.applyMix(state)
+	if state.enabled == false then return false, "Animations are disabled" end
 	local character = state.context.player.Character
 	if not character or not character:FindFirstChildOfClass("Humanoid") then return false, "No character" end
 	local assigned = false
@@ -3702,6 +3710,7 @@ function AnimationFeature.applyMix(state)
 		if cache[id] == nil then cache[id] = AnimationFeature.bundle(state, id) or false end
 		if cache[id] and cache[id][kind] then animations[kind] = cache[id][kind] end
 	end
+	if state.enabled == false then return false, "Animations are disabled" end
 	if not AnimationFeature.applyTracks(state, character, animations) then return false, "Couldn't apply mix (no Animator)" end
 	state.config.lastMode = "mix"
 	AnimationFeature.enableAutoLoad(state)
@@ -3795,6 +3804,7 @@ function AnimationFeature.emoteId(state, value)
 end
 
 function AnimationFeature.applyEmote(state, value, name)
+	if state.enabled == false then return false, "Animations are disabled" end
 	local character = state.context.player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
@@ -3868,6 +3878,7 @@ local AnimationContext = {
 local AnimationState = {
     context = AnimationContext,
     alive = true,
+    enabled = tbl1.CharacterAnimations ~= false,
     token = 0,
     generation = 0,
     connections = {},
@@ -3985,7 +3996,6 @@ local function copyAnimationId(value)
     local ok = pcall(copy, tostring(value))
     animationNotify("COPY ID", ok and ("Copied " .. tostring(value)) or "Could not copy ID", ok)
 end
-local refreshAnimationFavorites
 local function createAnimationCatalog(kind, cardOrder, title)
     __XenoMMV.func19(animationPage, cardOrder, title)
     local searchRow = animationRow(1, 42)
@@ -3994,8 +4004,7 @@ local function createAnimationCatalog(kind, cardOrder, title)
     local statusRow = animationRow(2, 24)
     local status = label(statusRow, "Loading 150 popular animation packs...", UDim2.new(1, -16, 1, 0), UDim2.new(0, 10, 0, 0), 11, tbl7.dim)
     local actionRow = animationRow(3, 42)
-    local filterRow = animationRow(4, 36)
-    local resultsRow = animationRow(5, 126)
+    local resultsRow = animationRow(4, 126)
     local results = Instance.new("ScrollingFrame")
     results.Size = UDim2.new(1, -24, 1, -8)
     results.Position = UDim2.new(0, 12, 0, 4)
@@ -4019,7 +4028,6 @@ local function createAnimationCatalog(kind, cardOrder, title)
     local selected, names, serial = nil, {}, 0
     local itemButtons = {}
     local allFound = {}
-    local showFavorites = false
     local function updateSelection()
         for id, item in pairs(itemButtons) do
             item.BackgroundColor3 = id == selected and tbl7.pink or tbl7.slot
@@ -4038,23 +4046,10 @@ local function createAnimationCatalog(kind, cardOrder, title)
         clearResults()
         names = {}
         local visible = {}
-        if showFavorites then
-            for id, entry in pairs(AnimationState.config.favorites) do
-                local kind = type(entry) == "table" and entry.kind or "bundle"
-                if kind == "bundle" then
-                    local key = tostring(id)
-                    local name = type(entry) == "table" and tostring(entry.name or key) or key
-                    names[key] = name
-                    table.insert(visible, {code = key, label = name})
-                end
-            end
-            table.sort(visible, function(a, b) return tostring(a.label):lower() < tostring(b.label):lower() end)
-        else
-            for _, entry in ipairs(allFound) do
-                local id = tostring(entry.code)
-                names[id] = entry.label or ("ID " .. id)
-                table.insert(visible, entry)
-            end
+        for _, entry in ipairs(allFound) do
+            local id = tostring(entry.code)
+            names[id] = entry.label or ("ID " .. id)
+            table.insert(visible, entry)
         end
         for index, entry in ipairs(visible) do
             local id = tostring(entry.code)
@@ -4074,16 +4069,13 @@ local function createAnimationCatalog(kind, cardOrder, title)
             end)
         end
         if #visible == 0 then
-            local emptyText = showFavorites and "No saved animation packs in this list" or "No results"
-            local empty = label(results, emptyText, UDim2.new(1, -8, 0, 28), UDim2.new(), 11, tbl7.faint)
+            local empty = label(results, "No results", UDim2.new(1, -8, 0, 28), UDim2.new(), 11, tbl7.faint)
             empty.LayoutOrder = 1
         else
             selected = tostring(visible[1].code)
         end
         updateSelection()
-        if showFavorites then
-            status.Text = tostring(#visible) .. " saved favorites shown"
-        elseif #allFound > 0 then
+        if #allFound > 0 then
             status.Text = tostring(#allFound) .. " animation packs loaded • select one"
         else
             status.Text = "No results found"
@@ -4120,53 +4112,25 @@ local function createAnimationCatalog(kind, cardOrder, title)
             populate(found)
         end)
     end
-    animationButton(actionRow, "Search", UDim2.new(0.25, -6, 0, 32), UDim2.new(0, 6, 0.5, -16), search)
-    animationButton(actionRow, "Apply", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.25, 2, 0.5, -16), function()
+    animationButton(actionRow, "Search", UDim2.new(1 / 3, -6, 0, 32), UDim2.new(0, 6, 0.5, -16), search)
+    animationButton(actionRow, "Apply", UDim2.new(1 / 3, -6, 0, 32), UDim2.new(1 / 3, 2, 0.5, -16), function()
         local id = chosenId()
         if not id then status.Text = "Select an item or enter an ID"; return end
         task.spawn(function() AnimationState.applyBundle(id) end)
     end)
-    animationButton(actionRow, "Copy ID", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.5, 2, 0.5, -16), function()
+    animationButton(actionRow, "Copy ID", UDim2.new(1 / 3, -6, 0, 32), UDim2.new(2 / 3, 2, 0.5, -16), function()
         local id = chosenId()
         if id then copyAnimationId(id) end
-    end)
-    animationButton(actionRow, "Favorite", UDim2.new(0.25, -6, 0, 32), UDim2.new(0.75, 2, 0.5, -16), function()
-        local id = chosenId()
-        if not id then return end
-        id = tostring(id)
-        local favorites = AnimationState.config.favorites
-        if favorites[id] then
-            favorites[id] = nil
-            animationNotify("FAVORITES", "Removed " .. id, true)
-        else
-            favorites[id] = {name = names[id] or ("Animation " .. id), kind = "bundle"}
-            animationNotify("FAVORITES", "Added " .. id, true)
-        end
-        AnimationFeature.save(AnimationState)
-        if refreshAnimationFavorites then refreshAnimationFavorites() end
-        if #allFound > 0 then populate(allFound) end
-    end)
-    local favoritesButton
-    favoritesButton = animationButton(filterRow, "Show Favorites", UDim2.new(1, -24, 0, 28), UDim2.new(0, 12, 0.5, -14), function()
-        showFavorites = not showFavorites
-        favoritesButton.Text = showFavorites and "Show All Animations" or "Show Favorites"
-        if showFavorites then
-            populate(allFound)
-        elseif #allFound > 0 then
-            populate(allFound)
-        else
-            status.Text = "Loading 150 popular animation packs..."
-            search()
-        end
     end)
     task.defer(search)
     return {query = queryBox, status = status, search = search, selected = function() return chosenId() end}
 end
 
 __XenoMMV.func19(animationPage, 1, "Animation Options")
-__XenoMMV.func23(animationPage, 1, "Animation Speed (%)", 10, 300, tbl1.AnimationSpeedPercent, "AnimationSpeedPercent")
-__XenoMMV.func22(animationPage, 2, "Auto-load on respawn", "AnimationAutoLoad")
-__XenoMMV.func26(animationPage, 3, "Reset to Default Animations", function()
+__XenoMMV.func22(animationPage, 1, "Animations", "CharacterAnimations")
+__XenoMMV.func23(animationPage, 2, "Animation Speed (%)", 10, 300, tbl1.AnimationSpeedPercent, "AnimationSpeedPercent")
+__XenoMMV.func22(animationPage, 3, "Auto-load on respawn", "AnimationAutoLoad")
+__XenoMMV.func26(animationPage, 4, "Reset to Default Animations", function()
     AnimationState.reset()
 end)
 func("AnimationSpeedPercent", function(value)
@@ -4238,112 +4202,23 @@ animationButton(mixActionRow, "Clear Combo", UDim2.new(1 / 3, -6, 0, 32), UDim2.
     AnimationFeature.clearMix(AnimationState)
     animationNotify("ANIMATION COMBO", "All slots cleared", true)
 end)
-__XenoMMV.func19(animationPage, 4, "Emote Options")
-__XenoMMV.func23(animationPage, 1, "Emote Speed (%)", 10, 300, tbl1.EmoteSpeedPercent, "EmoteSpeedPercent")
-__XenoMMV.func22(animationPage, 2, "Hold Emote While Moving", "AnimationEmoteHold")
-__XenoMMV.func26(animationPage, 3, "Stop Emote", function()
-    AnimationFeature.stopEmote(AnimationState)
-    animationNotify("EMOTE", "Stopped", true)
-end)
-func("EmoteSpeedPercent", function(value)
-    AnimationState.config.emoteSpeed = math.clamp((tonumber(value) or 100) / 100, 0.1, 3)
-    if AnimationState.emote then pcall(function() AnimationState.emote:AdjustSpeed(AnimationState.config.emoteSpeed) end) end
-    AnimationFeature.save(AnimationState)
-end)
-func("AnimationEmoteHold", function(value)
-    AnimationState.config.emoteHold = value == true
-    AnimationFeature.save(AnimationState)
-end)
-__XenoMMV.func19(animationPage, 5, "Favorites")
-local favoritesRow = animationRow(1, 126)
-local favoritesList = Instance.new("ScrollingFrame")
-favoritesList.Size = UDim2.new(1, -24, 1, -8)
-favoritesList.Position = UDim2.new(0, 12, 0, 4)
-favoritesList.BackgroundColor3 = tbl7.dark
-favoritesList.BackgroundTransparency = 0.15
-favoritesList.BorderSizePixel = 0
-favoritesList.ScrollBarThickness = 3
-favoritesList.ScrollBarImageColor3 = tbl7.pink
-favoritesList.AutomaticCanvasSize = Enum.AutomaticSize.Y
-favoritesList.CanvasSize = UDim2.new()
-favoritesList.Parent = favoritesRow
-__XenoMMV.func13(favoritesList, 8)
-local favoritesLayout = Instance.new("UIListLayout", favoritesList)
-favoritesLayout.Padding = UDim.new(0, 4)
-favoritesLayout.SortOrder = Enum.SortOrder.LayoutOrder
-local favPadding = Instance.new("UIPadding", favoritesList)
-favPadding.PaddingTop = UDim.new(0, 4)
-favPadding.PaddingBottom = UDim.new(0, 4)
-favPadding.PaddingLeft = UDim.new(0, 4)
-favPadding.PaddingRight = UDim.new(0, 4)
-local selectedFavorite
-refreshAnimationFavorites = function()
-    for _, child in ipairs(favoritesList:GetChildren()) do
-        if child:IsA("GuiObject") and child ~= favoritesLayout then child:Destroy() end
-    end
-    local entries = {}
-    for id, entry in pairs(AnimationState.config.favorites) do
-        local kind = type(entry) == "table" and entry.kind or "bundle"
-        if kind == "bundle" or kind == "emote" then
-            table.insert(entries, {
-                id = tostring(id),
-                kind = kind,
-                name = type(entry) == "table" and tostring(entry.name or id) or tostring(id)
-            })
-        end
-    end
-    table.sort(entries, function(a, b) return a.name:lower() < b.name:lower() end)
-    selectedFavorite = entries[1] and entries[1].id or nil
-    for index, entry in ipairs(entries) do
-        local item = button(favoritesList, entry.name .. "  •  " .. entry.kind .. "  •  " .. entry.id,
-            UDim2.new(1, -4, 0, 30), UDim2.new(), tbl7.slot)
-        item.LayoutOrder = index
-        item.TextSize = 11
-        item.TextXAlignment = Enum.TextXAlignment.Left
-        item.TextTruncate = Enum.TextTruncate.AtEnd
-        Instance.new("UIPadding", item).PaddingLeft = UDim.new(0, 8)
-        item.BackgroundColor3 = entry.id == selectedFavorite and tbl7.pink or tbl7.slot
-        item.Activated:Connect(function()
-            Lib.click()
-            selectedFavorite = entry.id
-            for _, child in ipairs(favoritesList:GetChildren()) do
-                if child:IsA("TextButton") then
-                    child.BackgroundColor3 = child == item and tbl7.pink or tbl7.slot
-                end
-            end
-        end)
-    end
-    if #entries == 0 then
-        local empty = label(favoritesList, "No favorites saved", UDim2.new(1, -8, 0, 28), UDim2.new(), 11, tbl7.faint)
-        empty.LayoutOrder = 1
-    end
-end
-local favoriteActions = animationRow(2, 42)
-animationButton(favoriteActions, "Apply", UDim2.new(0.5, -6, 0, 32), UDim2.new(0, 4, 0.5, -16), function()
-    if not selectedFavorite then return end
-    local entry = AnimationState.config.favorites[selectedFavorite]
-    if type(entry) ~= "table" then entry = {kind = "bundle"} end
-    if entry.kind == "emote" then
-        AnimationState.applyEmote(selectedFavorite, entry.name)
-    else
-        AnimationState.applyBundle(selectedFavorite)
-    end
-end)
-animationButton(favoriteActions, "Remove", UDim2.new(0.5, -6, 0, 32), UDim2.new(0.5, 2, 0.5, -16), function()
-    if not selectedFavorite then return end
-    AnimationState.config.favorites[selectedFavorite] = nil
-    AnimationFeature.save(AnimationState)
-    refreshAnimationFavorites()
-end)
-refreshAnimationFavorites()
 local function restoreAnimations()
-    if not AnimationState.alive or not AnimationState.config.autoLoad then return end
+    if not AnimationState.alive or not AnimationState.enabled or not AnimationState.config.autoLoad then return end
     if AnimationState.config.lastMode == "mix" and next(AnimationState.config.mix) then
         AnimationState.applyMix()
     elseif AnimationState.config.lastBundle then
         AnimationState.applyBundle(AnimationState.config.lastBundle)
     end
 end
+func("CharacterAnimations", function(enabled)
+    AnimationState.enabled = enabled == true
+    if not AnimationState.enabled then
+        AnimationFeature.stopEmote(AnimationState)
+        AnimationFeature.stop(AnimationState)
+    else
+        pcall(restoreAnimations)
+    end
+end)
 local animationRespawnConnection = LocalPlayer.CharacterAdded:Connect(function(character)
     character:WaitForChild("Humanoid")
     task.wait(1)
